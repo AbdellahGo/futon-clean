@@ -1,0 +1,48 @@
+# Build and maintain Futon Clean
+
+Futon Clean uses the application ID `io.github.landwarderer.futon.clean` and defaults to French on a new installation. Android gives it separate app-private storage. A native Futon backup can be imported explicitly for retention. The ordinary backup and encrypted vault formats can still carry quarantined records, including their original metadata.
+
+## Windows build
+
+Install JDK 21, Android SDK Platform 36 and Android SDK Build Tools 36.0.0. Set `ANDROID_HOME` to the SDK directory or set `sdk.dir` in the untracked `local.properties`. The pinned Gradle wrapper is 9.3.1. The first build resolves dependencies from the repositories in `settings.gradle`.
+
+```powershell
+.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest
+python tools/verify-clean-apk.py app/build/outputs/apk/debug/app-debug.apk
+.\gradlew.bat :app:lintDebug
+```
+
+The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk` and signed with the local Android debug key. For repeat installations across different machines, use the same signing key. Keep any private release key and credentials outside the checkout.
+
+With an Android device or emulator connected, run the focused integration coverage.
+
+```powershell
+.\gradlew.bat :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=io.github.landwarderer.futon.core.content.CleanContentIntegrationTest'
+```
+
+## What this edition can verify
+
+The shipped configuration approves zero sources. The French candidates audited did not provide the required end-to-end classification evidence through their available adapters. Catalogue search and discovery consequently have zero results. Unclassified downloaded and imported files, including PDFs and novels, are unavailable inside Clean. Existing app-private data in original Futon and user files are retained. The Clean database keeps restored work records for backup and sync while its visibility view excludes them from reading, library search and browsing.
+
+The policy requires a reviewed French adapter, authenticated per-work All Ages classification, complete classification metadata and consistent indicators. It then checks normalized labels, title, alternate titles, description and tags. A keyword match is one rejection signal. Positive policy tests use metadata-only synthetic French fixtures. Live content pixel classification and a verified local-file reader are outside this build. The upstream cross-chapter prefetch test requires a readable source and is skipped in this edition. The excluded novel adapters' parser tests are retained under `app/src/unbundledNovelSourceTests`.
+
+## Verification results
+
+- The debug app and Android test APKs built successfully. Android build tools reported the launcher label `Futon Clean`, ID `io.github.landwarderer.futon.clean`, minimum SDK 23 and target SDK 36. APK signature verification passed.
+- APK class inspection verified the empty configuration and the absence of the upstream concrete parser bundle, site parsers and remote novel implementations across all 22 DEX files.
+- The JVM suite ran 212 tests. It reported 211 passes, one existing skip, and zero failures. The Gradle report is at `app/build/reports/tests/testDebugUnitTest/index.html`.
+- A separate SQLite check applied the migration's view to the exported Room schema. Seven restricted DAO queries returned no rows. The six synthetic work and library records stayed in the raw tables.
+- The focused Android integration tests compiled. The connected Gradle task reported no connected devices after the disposable emulators failed to attach through ADB. Device installation, instrumentation, and runtime UI behavior remain unverified.
+- Android Lint reported 25 errors across seven unchanged files, including API-level checks, resource tint attributes and missing plural forms. See `app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt`.
+
+The debug APK SHA-256 is `CACCBFE4514F04D89AD5BB6909947BB12DE51FA7667B3906DF9931AFA55FD126`.
+
+## Port an upstream release
+
+1. Compare upstream against the audited base in [the source audit](futon-clean-source-audit.md). Review changed dependencies, generated parser registries, package scans and class loaders, deep links, image fetches, raw database queries, file readers and restoration paths.
+2. Keep the clean application ID and source-free parser contract. The files under `parsers-contract` come from `clquwu/kotatsu-parsers-redo` at `22e1c623c9`. They include the upstream contract and shared utilities. They exclude the generated source enum and factory, the concrete bundle, site parsers, and the bundle-dependent link resolver and parser environment. Keep the corresponding GPL-3.0 license with that source. `app/src/unbundledNovelSources` holds the original novel adapters outside every compiled source set.
+3. If approving a source, verify French work and chapter language, catalogue distribution and classification, exact parser identity and metadata provenance. Compile only that adapter. Verify results before exposing any cover, and bind chapter and image access to a verified work. Implement trusted persistence independent of imported metadata before changing the Room view. Add positive and negative integration tests with synthetic data before changing the JSON.
+4. Keep repository and package approvals empty until every individual source can be vetted. If adding a package, enforce the pinned identity, signing fingerprint and integrity before any class loading, then enforce the individual source IDs and mandatory content policy.
+5. Re-run the unit tests, targeted integration tests, migrations, lint and APK class inspection before installing an updated APK. Check that the signed update retains the Clean package identity and that backup round trips preserve quarantined records.
+
+Futon and the vendored parser code are distributed under GPL-3.0. Keep the license notices and provide corresponding source when redistributing a modified binary in accordance with that license.
