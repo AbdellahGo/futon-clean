@@ -21,7 +21,7 @@
 /.idea/render.experimental.xml
 /.idea/inspectionProfiles/
 .DS_Store
-/build
+# /build
 /captures
 .externalNativeBuild
 .cxx
@@ -43,6 +43,6 @@ replay_pid*.log
 gradle.properties
 .claude/
 .claude.local.md
-.superpowers/
-docs/superpowers/
+# .superpowers/
+# docs/superpowers/
 .playwright-mcp/
