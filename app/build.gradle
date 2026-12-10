@@ -17,7 +17,7 @@ plugins {
 
 def cleanAllowlist = new JsonSlurper().parse(file('src/main/assets/sources-allowlist.json'))
 if (cleanAllowlist != [
-    schemaVersion: 1, language: 'fr', builtInSources: [], externalPackages: [], externalRepositories: []
+    schemaVersion: 1, language: 'fr', builtInSources: ['ONO_FR_CURATED'], externalPackages: [], externalRepositories: []
 ]) {
     throw new GradleException('Source approval requires a reviewed adapter and changes to the Clean build and policy.')
 }
@@ -37,8 +37,8 @@ android {
 		applicationId 'io.github.landwarderer.futon.clean'
 		minSdk = 23
 		targetSdk = 36
-		versionCode project.hasProperty('versionCode') ? project.property('versionCode').toInteger() : 100000
-        versionName project.hasProperty('versionName') ? project.property('versionName') : '10.0'
+		versionCode project.hasProperty('versionCode') ? project.property('versionCode').toInteger() : 100001
+        versionName project.hasProperty('versionName') ? project.property('versionName') : '10.1'
         generatedDensities = []
 		testInstrumentationRunner 'io.github.landwarderer.futon.HiltTestRunner'
 		ksp {

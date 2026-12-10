@@ -32,7 +32,7 @@ abstract class CachingMangaRepository(
 	final override suspend fun getDetails(manga: Manga): Manga = getDetails(manga, CachePolicy.ENABLED)
 
 	final override suspend fun getPages(chapter: MangaChapter): List<MangaPage> = pagesMutex.withLock(chapter.id) {
-		if (!CleanContent.allowsSource(source) || chapter.source != source) throw RejectedContentException()
+		if (!CleanContent.allowsChapterAccess(source) || chapter.source != source) throw RejectedContentException()
 		cache.getPages(source, chapter.url)?.let { return it }
 		val pages = asyncSafe {
 			getPagesImpl(chapter).distinctById()
@@ -53,6 +53,7 @@ abstract class CachingMangaRepository(
 
 	suspend fun getDetails(manga: Manga, cachePolicy: CachePolicy): Manga = detailsMutex.withLock(manga.id) {
 		if (!CleanContent.allowsSource(source) || manga.source != source) throw RejectedContentException()
+		if (CleanContent.isWebsiteOnly(source)) CleanContent.requireAllowed(manga)
 		if (cachePolicy.readEnabled) {
 			cache.getDetails(source, manga.url)?.takeIf(CleanContent::allows)?.let { return it }
 		}

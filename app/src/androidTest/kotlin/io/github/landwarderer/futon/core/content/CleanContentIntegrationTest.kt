@@ -89,8 +89,23 @@ class CleanContentIntegrationTest {
         val repo = factory.create(source)
         assertTrue(repo.getList(0, null, MangaListFilter(query = "Fixture")).isEmpty())
         assertTrue(repo.getList(0, null, null).isEmpty())
-        assertTrue(sources.getEnabledSources().isEmpty())
+        assertEquals(setOf(OnoCatalogue.source), sources.allMangaSources)
         assertTrue(settings.isNsfwContentDisabled)
+    }
+
+    @Test
+    fun approvedEditionUsesActualSourceSearchDetailsAndExactLink() = runBlocking(Dispatchers.IO) {
+        val approved = OnoCatalogue.editions.single().manga
+        assertTrue(sources.getEnabledSources().any { it.name == approved.source.name })
+        val repo = factory.create(approved.source)
+        assertEquals(approved, repo.getList(0, null, MangaListFilter(query = "gremillet")).single())
+        assertEquals(approved, globalSearch.create(approved.source)("gremillet", SearchKind.SIMPLE)?.manga?.single())
+        assertEquals(approved, resolver.resolve(Uri.parse(approved.publicUrl)))
+        assertEquals(approved, data.resolveIntent(MangaIntent.of(approved), withChapters = true))
+        val altered = approved.copy(description = null)
+        assertNull(data.resolveIntent(MangaIntent.of(altered), withChapters = true))
+        val unknownPath = "futon://fixture/manga?source=${approved.source.name}&name=Gremillet&url=%2Fwebtoon%2Ffixture"
+        assertTrue(runCatching { resolver.resolve(Uri.parse(unknownPath)) }.exceptionOrNull() is RejectedContentException)
     }
 
     @Test

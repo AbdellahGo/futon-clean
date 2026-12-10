@@ -1,5 +1,7 @@
 package io.github.landwarderer.futon.details.ui
 
+import io.github.landwarderer.futon.core.content.CleanContent
+
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -97,7 +99,7 @@ class DetailsViewModel @Inject constructor(
 	private val scrobblers: Set<@JvmSuppressWildcards Scrobbler> by lazy { scrobblersProvider.get() }
 
 	init {
-		mangaDetails.value = intent.manga?.let { MangaDetails(it) }
+		mangaDetails.value = intent.manga?.takeIf(CleanContent::allows)?.let { MangaDetails(it) }
 	}
 
 	val history = historyRepository.observeOne(mangaId)

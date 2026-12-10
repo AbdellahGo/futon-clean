@@ -1,5 +1,8 @@
 package io.github.landwarderer.futon.reader.ui
 
+import io.github.landwarderer.futon.core.content.CleanContent
+import io.github.landwarderer.futon.core.content.RejectedContentException
+
 import android.net.Uri
 import androidx.annotation.AnyThread
 import androidx.annotation.MainThread
@@ -142,7 +145,9 @@ class ReaderViewModel @Inject constructor(
     private var stateChangeJob: Job? = null
 
     init {
-        mangaDetails.value = intent.manga?.let { MangaDetails(it) }
+        mangaDetails.value = intent.manga
+            ?.takeIf { CleanContent.allows(it) && CleanContent.allowsChapterAccess(it.source) }
+            ?.let { MangaDetails(it) }
     }
 
     val readerMode = MutableStateFlow<ReaderMode?>(null)
@@ -547,6 +552,9 @@ class ReaderViewModel @Inject constructor(
                                     captchaAutoResolveCoordinator.resolveIfEnabled(cf)
                             }
                             .collect { details ->
+                                if (!CleanContent.allowsChapterAccess(details.toManga().source)) {
+                                    throw RejectedContentException()
+                                }
                                 resumeLock.withLock {
                                     loadedDetails = details
                                     if (mangaDetails.value == null) {

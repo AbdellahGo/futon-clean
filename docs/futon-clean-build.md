@@ -22,11 +22,19 @@ With an Android device or emulator connected, run the focused integration covera
 
 ## What this edition can verify
 
-The shipped configuration approves zero sources. The French candidates audited did not provide the required end-to-end classification evidence through their available adapters. Catalogue search and discovery consequently have zero results. Unclassified downloaded and imported files, including PDFs and novels, are unavailable inside Clean. Existing app-private data in original Futon and user files are retained. The Clean database keeps restored work records for backup and sync while its visibility view excludes them from reading, library search and browsing.
+Version 10.1 ships a small, built-in ONO catalogue with one reviewed French edition. See [French publisher access review](futon-clean-publisher-access.md) for the approved title, evidence and limits. Unclassified downloaded and imported files, including PDFs and novels, are unavailable inside Clean. Existing app-private data in original Futon and user files are retained. The Clean database keeps restored work records for backup and sync while its visibility view excludes them from reading, library search and browsing.
 
 The policy requires a reviewed French adapter, authenticated per-work All Ages classification, complete classification metadata and consistent indicators. It then checks normalized labels, title, alternate titles, description and tags. A keyword match is one rejection signal. Positive policy tests use metadata-only synthetic French fixtures. Live content pixel classification and a verified local-file reader are outside this build. The upstream cross-chapter prefetch test requires a readable source and is skipped in this edition. The excluded novel adapters' parser tests are retained under `app/src/unbundledNovelSourceTests`.
 
-## Verification results
+## Verification results for 10.1
+
+- Gradle completed `:app:assembleDebug`, `:app:assembleDebugAndroidTest` and `:app:testDebugUnitTest` using the local SDK and cached dependencies.
+- The JVM suite reported 216 passes, one existing skip and zero failures. All five ONO integration cases passed. The cases exercise the production source registry, source and global searches, exact links, forged metadata and closed chapter and extension access.
+- The Android test APK compiled. ADB could not attach to the disposable emulator, so Android instrumentation and the on-device browser handoff remain unverified.
+- APK inspection verified `Futon Clean`, ID `io.github.landwarderer.futon.clean`, version code `100001`, Android API 23+ and four native architectures. All 22 DEX files passed parser exclusion checks. The APK signature matches 10.0.
+- The signed APK in `dist/Futon-Clean-v10.1.apk` is 59,651,356 bytes. Its SHA-256 is `02E1E100B0DBB95ADBF1F3BB2BA4F09C315B55CA34188AF8CC181BFF7DB412C7`.
+
+## Baseline verification results for 10.0
 
 - The debug app and Android test APKs built successfully. Android build tools reported the launcher label `Futon Clean`, ID `io.github.landwarderer.futon.clean`, minimum SDK 23 and target SDK 36. APK signature verification passed.
 - APK class inspection verified the empty configuration and the absence of the upstream concrete parser bundle, site parsers and remote novel implementations across all 22 DEX files.

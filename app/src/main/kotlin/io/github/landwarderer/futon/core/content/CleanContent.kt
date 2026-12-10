@@ -1,6 +1,5 @@
 package io.github.landwarderer.futon.core.content
 
-import io.github.landwarderer.futon.core.model.isNsfw
 import io.github.landwarderer.futon.core.model.unwrap
 import okhttp3.HttpUrl
 import org.jsoup.Jsoup
@@ -16,19 +15,36 @@ import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 /** Source adapters and their classification evidence must be explicitly registered in the app. */
 internal object CleanContent : ParsersBundle {
 
-    private val policy = ContentPolicy(emptyMap())
+    private val policy = ContentPolicy(mapOf(
+        OnoCatalogue.source.name to ContentPolicy.SourceApproval(language = "fr", reliableClassification = true),
+    ))
 
     override val apiVersion = ParsersApi.VERSION
     override val version = 0L
     override val revision = "clean"
-    override val sources: List<ParserMangaSource> = emptyList()
+    override val sources: List<ParserMangaSource> = listOf(OnoCatalogue.source)
 
     override fun findSource(name: String): ParserMangaSource? = sources.find { it.name == name }
 
-    override fun newParser(source: ParserMangaSource, context: MangaLoaderContext): MangaParser =
-        throw UnsupportedOperationException("No approved parser is registered")
+    override fun newParser(source: ParserMangaSource, context: MangaLoaderContext): MangaParser {
+        if (source !== OnoCatalogue.source) throw RejectedContentException()
+        return OnoCatalogueParser(context.getConfig(source))
+    }
 
-    override suspend fun resolveLink(context: MangaLoaderContext, link: HttpUrl): Manga? = null
+    override suspend fun resolveLink(context: MangaLoaderContext, link: HttpUrl): Manga? =
+        findApprovedLink(link.toString())
+
+    fun findCataloguePath(source: MangaSource, path: String): Manga? {
+        if (!isWebsiteOnly(source)) return null
+        return OnoCatalogue.editions.firstOrNull { it.manga.url == path }?.manga?.takeIf(::allows)
+    }
+
+    fun findApprovedLink(url: String): Manga? =
+        OnoCatalogue.editions.firstOrNull { it.manga.publicUrl == url }?.manga?.takeIf(::allows)
+
+    fun isWebsiteOnly(source: MangaSource): Boolean = source.unwrap() === OnoCatalogue.source
+
+    fun allowsChapterAccess(source: MangaSource): Boolean = allowsSource(source) && !isWebsiteOnly(source)
 
     fun allowsSource(source: MangaSource): Boolean {
         val candidate = source.unwrap()
@@ -37,22 +53,31 @@ internal object CleanContent : ParsersBundle {
 
     fun allows(manga: Manga): Boolean {
         if (!allowsSource(manga.source)) return false
+        val edition = OnoCatalogue.editions.firstOrNull { it.manga.id == manga.id } ?: return false
+        // A parcel can omit chapters. Every other field must match the reviewed edition.
+        // Imported covers, descriptions, tags and chapter references cannot inherit its approval.
+        if (!manga.chapters.isNullOrEmpty() ||
+            manga.copy(source = manga.source.unwrap(), chapters = emptyList()) != edition.manga
+        ) return false
+        val age = when (edition.publisherAudience) {
+            "Dupuis \"Tous Publics\"" -> ContentPolicy.AgeRating.ALL_AGES
+            else -> null
+        }
         return policy.allows(
             ContentPolicy.Metadata(
                 sourceId = manga.source.name,
-                ageRating = when (manga.contentRating) {
-                    ContentRating.ADULT -> ContentPolicy.AgeRating.MATURE
-                    ContentRating.SUGGESTIVE -> ContentPolicy.AgeRating.TEEN
-                    // The generic parser SAFE value is insufficient to establish a publisher age rating.
-                    ContentRating.SAFE, null -> null
+                ageRating = age,
+                trustedClassification = edition.publisherEvidence.isNotBlank(),
+                nsfw = when (manga.contentRating) {
+                    ContentRating.SAFE -> false
+                    ContentRating.ADULT, ContentRating.SUGGESTIVE -> true
+                    null -> null
                 },
-                trustedClassification = false,
-                nsfw = manga.isNsfw(),
                 title = manga.title,
                 alternateTitles = manga.altTitles,
                 tagsAndGenres = manga.tags.flatMap { listOf(it.key, it.title) },
                 description = manga.description?.let { Jsoup.parse(it).text() },
-                classifications = emptyList(),
+                classifications = listOf(edition.publisherAudience),
             ),
         )
     }

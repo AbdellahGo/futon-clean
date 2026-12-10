@@ -35,7 +35,7 @@ def main():
     expected = {
         "schemaVersion": 1,
         "language": "fr",
-        "builtInSources": [],
+        "builtInSources": ["ONO_FR_CURATED"],
         "externalPackages": [],
         "externalRepositories": [],
     }
@@ -53,13 +53,21 @@ def main():
             "Lorg/koitharu/kotatsu/parsers/model/MangaParserSource",
         )
         novel_prefix = "Lio/github/landwarderer/futon/novel/data/source/"
+        required = {
+            "Lio/github/landwarderer/futon/core/content/OnoCatalogue;",
+            "Lio/github/landwarderer/futon/core/content/OnoCatalogueParser;",
+            "Lio/github/landwarderer/futon/core/content/ContentPolicy;",
+        }
         for name in dex_files:
             for descriptor in class_descriptors(archive.read(name)):
+                required.discard(descriptor)
                 if descriptor.startswith(forbidden) or (
                     descriptor.startswith(novel_prefix) and "Repository" in descriptor.removeprefix(novel_prefix)
                 ):
                     raise SystemExit(f"Unapproved parser class in {name}.")
-    print(f"Verified the empty allowlist and parser exclusion across {len(dex_files)} DEX files.")
+        if required:
+            raise SystemExit("Required Clean catalogue or policy classes missing.")
+    print(f"Verified the ONO curated allowlist, policy and parser exclusion across {len(dex_files)} DEX files.")
 
 
 if __name__ == "__main__":

@@ -1,5 +1,7 @@
 # Futon Clean source audit
 
+This is the original baseline audit. For the publisher decisions and catalogue shipped in 10.1, see [French publisher access review](futon-clean-publisher-access.md).
+
 ## Checked-out application
 
 The audit used AppFuton/Futon commit `4d801fac4` on the local `clean-edition` branch. `settings.gradle` includes one Android application module. The checkout uses Kotlin 2.2.10, AGP 9.1.1, Gradle 9.3.1, Room, Hilt, WorkManager, OkHttp, and Coil. The version catalog and `app/build.gradle` pin `com.github.clquwu:kotatsu-parsers-redo:22e1c623c9`. The original build also allows a system property to substitute a different full parser bundle.

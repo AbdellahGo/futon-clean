@@ -45,6 +45,9 @@ class MangaLinkResolver @Inject constructor(
 		val sourceName = requireNotNull(uri.getQueryParameter("source")) { "Source is not specified" }
 		val source = MangaSource(sourceName)
 		if (!CleanContent.allowsSource(source)) return null
+		if (CleanContent.isWebsiteOnly(source)) {
+			return uri.getQueryParameter("url")?.let { CleanContent.findCataloguePath(source, it) }
+		}
 		val repo = repositoryFactory.create(source)
 		return repo.findExact(
 			url = uri.getQueryParameter("url"),

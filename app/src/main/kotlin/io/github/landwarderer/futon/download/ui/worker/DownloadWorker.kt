@@ -139,7 +139,8 @@ class DownloadWorker @AssistedInject constructor(
 	override suspend fun doWork(): Result {
 		Log.d("DownloadWorker", "Starting work for mangaId: ${task.mangaId}, taskId: $id")
 		setForeground(getForegroundInfo())
-		val manga = mangaDataRepository.findMangaById(task.mangaId, withChapters = true) ?: run {
+		val manga = mangaDataRepository.findMangaById(task.mangaId, withChapters = true)
+			?.takeIf { CleanContent.allows(it) && CleanContent.allowsChapterAccess(it.source) } ?: run {
 			Log.e("DownloadWorker", "Manga not found: ${task.mangaId}")
 			return Result.failure()
 		}
@@ -608,7 +609,9 @@ class DownloadWorker @AssistedInject constructor(
 			if (tasks.isEmpty()) {
 				return
 			}
-			val requests = tasks.filter { (manga, _) -> CleanContent.allows(manga) }.map { (manga, task) ->
+			val requests = tasks.filter { (manga, _) ->
+				CleanContent.allows(manga) && CleanContent.allowsChapterAccess(manga.source)
+			}.map { (manga, task) ->
 				mangaDataRepository.storeManga(manga, replaceExisting = true)
 				OneTimeWorkRequestBuilder<DownloadWorker>()
 					.setConstraints(createConstraints(task.allowMeteredNetwork, task.requiresCharging))
