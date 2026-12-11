@@ -53,7 +53,8 @@ class DetailsMenuProvider(
 		menu.findItem(R.id.action_alternatives).isVisible = manga?.source != LocalMangaSource
 		menu.findItem(R.id.action_replace_source).isVisible = manga?.source != LocalMangaSource
 		menu.findItem(R.id.action_shortcut).isVisible = !websiteOnly && ShortcutManagerCompat.isRequestPinShortcutSupported(activity)
-		menu.findItem(R.id.action_edit_override).isVisible = !websiteOnly
+		menu.findItem(R.id.action_edit_override).isVisible =
+			manga != null && !websiteOnly && !CleanContent.isBundledSource(manga.source)
 		menu.findItem(R.id.action_scrobbling).isVisible = viewModel.isScrobblingAvailable
 		menu.findItem(R.id.action_online).isVisible = viewModel.remoteManga.value != null
 		menu.findItem(R.id.action_stats).isVisible = viewModel.isStatsAvailable.value

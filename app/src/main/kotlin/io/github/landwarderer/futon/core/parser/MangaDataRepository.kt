@@ -117,6 +117,9 @@ class MangaDataRepository @Inject constructor(
 	}
 
 	suspend fun findMangaById(mangaId: Long, withChapters: Boolean): Manga? {
+		CleanContent.findBundledManga(mangaId)?.let { manga ->
+			return if (withChapters) manga else manga.copy(chapters = null)
+		}
 		val chapters = if (withChapters) {
 			db.getChaptersDao().findAll(mangaId).takeUnless { it.isEmpty() }
 		} else {

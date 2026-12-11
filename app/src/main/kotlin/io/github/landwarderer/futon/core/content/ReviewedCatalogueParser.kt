@@ -9,7 +9,6 @@ import org.koitharu.kotatsu.parsers.InternalParsersApi
 import org.koitharu.kotatsu.parsers.MangaParser
 import org.koitharu.kotatsu.parsers.config.ConfigKey
 import org.koitharu.kotatsu.parsers.config.MangaSourceConfig
-import org.koitharu.kotatsu.parsers.model.ContentType
 import org.koitharu.kotatsu.parsers.model.Favicons
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaChapter
@@ -17,6 +16,7 @@ import org.koitharu.kotatsu.parsers.model.MangaListFilter
 import org.koitharu.kotatsu.parsers.model.MangaListFilterCapabilities
 import org.koitharu.kotatsu.parsers.model.MangaListFilterOptions
 import org.koitharu.kotatsu.parsers.model.MangaPage
+import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 import org.koitharu.kotatsu.parsers.model.SortOrder
 import org.koitharu.kotatsu.parsers.model.YEAR_UNKNOWN
 import org.koitharu.kotatsu.parsers.model.search.MangaSearchQuery
@@ -30,8 +30,11 @@ import java.util.Locale
 
 /** Adapts the reviewed local catalogue to Futon's normal source and search entry points. */
 @OptIn(InternalParsersApi::class)
-internal class OnoCatalogueParser(override val config: MangaSourceConfig) : MangaParser {
-    override val source get() = OnoCatalogue.source
+internal class ReviewedCatalogueParser(
+    override val source: ParserMangaSource,
+    override val domain: String,
+    override val config: MangaSourceConfig,
+) : MangaParser {
     override val availableSortOrders = setOf(SortOrder.RELEVANCE, SortOrder.ALPHABETICAL, SortOrder.ALPHABETICAL_DESC)
     override val searchQueryCapabilities = MangaSearchQueryCapabilities(
         SearchCapability(SearchableField.TITLE_NAME, setOf(QueryCriteria.Match::class), isMultiple = false),
@@ -44,8 +47,7 @@ internal class OnoCatalogueParser(override val config: MangaSourceConfig) : Mang
         isAuthorSearchSupported = true,
     )
     override val authorizationProvider = null
-    override val configKeyDomain = ConfigKey.Domain(OnoCatalogue.HOST)
-    override val domain get() = OnoCatalogue.HOST
+    override val configKeyDomain = ConfigKey.Domain(domain)
 
     override suspend fun getList(query: MangaSearchQuery): List<Manga> {
         val criterion = query.criteria.singleOrNull()
@@ -63,7 +65,7 @@ internal class OnoCatalogueParser(override val config: MangaSourceConfig) : Mang
         if (offset < 0 || filter.locale?.language?.let { it != "fr" } == true ||
             filter.originalLocale != null || filter.demographics.isNotEmpty() ||
             filter.year != YEAR_UNKNOWN || filter.yearFrom != YEAR_UNKNOWN || filter.yearTo != YEAR_UNKNOWN ||
-            (filter.types.isNotEmpty() && ContentType.COMICS !in filter.types)
+            (filter.types.isNotEmpty() && source.contentType !in filter.types)
         ) return emptyList()
         val query = filter.query?.let(::searchText).orEmpty()
         val author = filter.author?.let(::searchText).orEmpty()
@@ -81,7 +83,10 @@ internal class OnoCatalogueParser(override val config: MangaSourceConfig) : Mang
         }.drop(offset)
     }
 
-    override suspend fun getDetails(manga: Manga): Manga = CleanContent.requireAllowed(manga)
+    override suspend fun getDetails(manga: Manga): Manga {
+        if (manga.source !== source) throw RejectedContentException()
+        return CleanContent.requireAllowed(manga)
+    }
 
     override suspend fun getRelatedManga(seed: Manga): List<Manga> {
         CleanContent.requireAllowed(seed)
@@ -93,14 +98,22 @@ internal class OnoCatalogueParser(override val config: MangaSourceConfig) : Mang
         availableStates = catalogue().mapNotNullTo(linkedSetOf()) { it.state },
     )
 
-    override suspend fun getPages(chapter: MangaChapter): List<MangaPage> = throw RejectedContentException()
-    override suspend fun getPageUrl(page: MangaPage): String = throw RejectedContentException()
+    override suspend fun getPages(chapter: MangaChapter): List<MangaPage> {
+        if (chapter.source !== source || !CleanContent.isBundledSource(source)) throw RejectedContentException()
+        return PepperCarrotCatalogue.pages(chapter)
+    }
+
+    override suspend fun getPageUrl(page: MangaPage): String {
+        if (page.source !== source || !CleanContent.isBundledSource(source)) throw RejectedContentException()
+        PepperCarrotCatalogue.pageAsset(page)
+        return page.url
+    }
     override suspend fun getFavicons() = Favicons.EMPTY
     override fun onCreateConfig(keys: MutableCollection<ConfigKey<*>>) = Unit
     override fun getRequestHeaders(): Headers = EMPTY_HEADERS
     override fun intercept(chain: Interceptor.Chain): Response = throw IOException("Catalogue is offline")
 
-    private fun catalogue() = OnoCatalogue.editions.map { it.manga }.filter(CleanContent::allows)
+    private fun catalogue() = CleanContent.catalogue(source)
 
     private fun searchText(text: String): String = Normalizer.normalize(text.lowercase(Locale.ROOT), Normalizer.Form.NFD)
         .replace(COMBINING_MARKS, "")

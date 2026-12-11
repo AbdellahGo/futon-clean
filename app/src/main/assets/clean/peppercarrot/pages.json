@@ -1,0 +1,170 @@
+[
+  {
+    "chapter": 1,
+    "page": 0,
+    "file": "e01-p00.jpg",
+    "source": "https://www.peppercarrot.com/0_sources/ep01_Potion-of-Flight/low-res/fr_Pepper-and-Carrot_by-David-Revoy_E01P00.jpg",
+    "size": 41197,
+    "sha256": "c0d89739677ea6a3d3dd257938aaff6b21ae8e1efc260d722112427e2f2d93a9"
+  },
+  {
+    "chapter": 1,
+    "page": 1,
+    "file": "e01-p01.jpg",
+    "source": "https://www.peppercarrot.com/0_sources/ep01_Potion-of-Flight/low-res/fr_Pepper-and-Carrot_by-David-Revoy_E01P01.jpg",
+    "size": 443210,
+    "sha256": "800bda942e1c000cb6e3ea355b9c13432062d59f86ab97d92a53018acabd8c06"
+  },
+  {
+    "chapter": 1,
+    "page": 2,
+    "file": "e01-p02.jpg",
+    "source": "https://www.peppercarrot.com/0_sources/ep01_Potion-of-Flight/low-res/fr_Pepper-and-Carrot_by-David-Revoy_E01P02.jpg",
+    "size": 447979,
+    "sha256": "db618ff1ee3b040bb0f1f0807aefe14661374b63df42317163e639704dd75f89"
+  },
+  {
+    "chapter": 1,
+    "page": 3,
+    "file": "e01-p03.jpg",
+    "source": "https://www.peppercarrot.com/0_sources/ep01_Potion-of-Flight/low-res/fr_Pepper-and-Carrot_by-David-Revoy_E01P03.jpg",
+    "size": 301876,
+    "sha256": "1acd1dc082f1d7bd02277e8334235d5c41efa0c5e411cf693590a545d02e4e17"
+  },
+  {
+    "chapter": 1,
+    "page": 4,
+    "file": "e01-p04.jpg",
+    "source": "https://www.peppercarrot.com/0_sources/ep01_Potion-of-Flight/low-res/fr_Pepper-and-Carrot_by-David-Revoy_E01P04.jpg",
+    "size": 1258,
+    "sha256": "d58f4d23964283a2a47cd463dd577a8b191c2cd48e4ad8e93f9806bb7f60c441"
+  },
+  {
+    "chapter": 2,
+    "page": 0,
+    "file": "e02-p00.jpg",
+    "source": "https://www.peppercarrot.com/0_sources/ep02_Rainbow-potions/low-res/fr_Pepper-and-Carrot_by-David-Revoy_E02P00.jpg",
+    "size": 45443,
+    "sha256": "7a8ae57c707d988f0c6ce3ae4a701b28c3b4855b970f8c1604f7e9f6b70e75d3"
+  },
+  {
+    "chapter": 2,
+    "page": 1,
+    "file": "e02-p01.jpg",
+    "source": "https://www.peppercarrot.com/0_sources/ep02_Rainbow-potions/low-res/fr_Pepper-and-Carrot_by-David-Revoy_E02P01.jpg",
+    "size": 659990,
+    "sha256": "978b1d152c97bd89730491632a9b2714387096720264f2b9c7b9f7f90ea5f11c"
+  },
+  {
+    "chapter": 2,
+    "page": 2,
+    "file": "e02-p02.jpg",
+    "source": "https://www.peppercarrot.com/0_sources/ep02_Rainbow-potions/low-res/fr_Pepper-and-Carrot_by-David-Revoy_E02P02.jpg",
+    "size": 538617,
+    "sha256": "859398609154cc48276fdc6ea1bf39e65f91982320311463e72c451a9c71cbf2"
+  },
+  {
+    "chapter": 2,
+    "page": 3,
+    "file": "e02-p03.jpg",
+    "source": "https://www.peppercarrot.com/0_sources/ep02_Rainbow-potions/low-res/fr_Pepper-and-Carrot_by-David-Revoy_E02P03.jpg",
+    "size": 519420,
+    "sha256": "8069b79a9891a02d50f713161156b0d6826b46ed553547afaadbf7c83a6e8084"
+  },
+  {
+    "chapter": 2,
+    "page": 4,
+    "file": "e02-p04.jpg",
+    "source": "https://www.peppercarrot.com/0_sources/ep02_Rainbow-potions/low-res/fr_Pepper-and-Carrot_by-David-Revoy_E02P04.jpg",
+    "size": 511871,
+    "sha256": "3433ec65659508aea3aa3893af6020fdf620203d2a2f53ccab195082d8e33e72"
+  },
+  {
+    "chapter": 2,
+    "page": 5,
+    "file": "e02-p05.jpg",
+    "source": "https://www.peppercarrot.com/0_sources/ep02_Rainbow-potions/low-res/fr_Pepper-and-Carrot_by-David-Revoy_E02P05.jpg",
+    "size": 439206,
+    "sha256": "c6b28ea1f34855ed8498aa2201702a4962c4b5f8a272db7be0072655bb546a8e"
+  },
+  {
+    "chapter": 2,
+    "page": 6,
+    "file": "e02-p06.jpg",
+    "source": "https://www.peppercarrot.com/0_sources/ep02_Rainbow-potions/low-res/fr_Pepper-and-Carrot_by-David-Revoy_E02P06.jpg",
+    "size": 157685,
+    "sha256": "1a269aa6e1544aaeac94086951c7ca0bfc2a57e4b6ed78e7ea1689957efaf4b5"
+  },
+  {
+    "chapter": 3,
+    "page": 0,
+    "file": "e03-p00.jpg",
+    "source": "https://www.peppercarrot.com/0_sources/ep03_The-secret-ingredients/low-res/fr_Pepper-and-Carrot_by-David-Revoy_E03P00.jpg",
+    "size": 43673,
+    "sha256": "aab0383eeeed8867898cc5c62c1dcab892adcf997488f48e9bfd2765aabd7646"
+  },
+  {
+    "chapter": 3,
+    "page": 1,
+    "file": "e03-p01.jpg",
+    "source": "https://www.peppercarrot.com/0_sources/ep03_The-secret-ingredients/low-res/fr_Pepper-and-Carrot_by-David-Revoy_E03P01.jpg",
+    "size": 796648,
+    "sha256": "2d9dcc79969986dc39bcc3f2507895e53121d947b6c1469265894e20a62642ca"
+  },
+  {
+    "chapter": 3,
+    "page": 2,
+    "file": "e03-p02.jpg",
+    "source": "https://www.peppercarrot.com/0_sources/ep03_The-secret-ingredients/low-res/fr_Pepper-and-Carrot_by-David-Revoy_E03P02.jpg",
+    "size": 728519,
+    "sha256": "b2247715e1c426780cb5ae9acc4e22ade37573484ef8f813f0d091b837db7854"
+  },
+  {
+    "chapter": 3,
+    "page": 3,
+    "file": "e03-p03.jpg",
+    "source": "https://www.peppercarrot.com/0_sources/ep03_The-secret-ingredients/low-res/fr_Pepper-and-Carrot_by-David-Revoy_E03P03.jpg",
+    "size": 460222,
+    "sha256": "8c3de845b9dd7c4cf3d81145221d47401854dad79fdfbb98fa0a5183bf06f016"
+  },
+  {
+    "chapter": 3,
+    "page": 4,
+    "file": "e03-p04.jpg",
+    "source": "https://www.peppercarrot.com/0_sources/ep03_The-secret-ingredients/low-res/fr_Pepper-and-Carrot_by-David-Revoy_E03P04.jpg",
+    "size": 573240,
+    "sha256": "974014a2c9ea3546541e19d27934cebccc684c255ac06d409036d54cc5d39ae8"
+  },
+  {
+    "chapter": 3,
+    "page": 5,
+    "file": "e03-p05.jpg",
+    "source": "https://www.peppercarrot.com/0_sources/ep03_The-secret-ingredients/low-res/fr_Pepper-and-Carrot_by-David-Revoy_E03P05.jpg",
+    "size": 777314,
+    "sha256": "0ce494d2ae88d11cac74d8479ba8e7cb86dda4c3998393aaf23b89262b74d2af"
+  },
+  {
+    "chapter": 3,
+    "page": 6,
+    "file": "e03-p06.jpg",
+    "source": "https://www.peppercarrot.com/0_sources/ep03_The-secret-ingredients/low-res/fr_Pepper-and-Carrot_by-David-Revoy_E03P06.jpg",
+    "size": 735418,
+    "sha256": "5d14b2aa0307646416799fcbd1a48fd989f8469075d1eef40074068e1d3db502"
+  },
+  {
+    "chapter": 3,
+    "page": 7,
+    "file": "e03-p07.jpg",
+    "source": "https://www.peppercarrot.com/0_sources/ep03_The-secret-ingredients/low-res/fr_Pepper-and-Carrot_by-David-Revoy_E03P07.jpg",
+    "size": 585338,
+    "sha256": "23fffb8e9ae5d6dc8f63dd9419b323e8f232b915c5effb9f8ae2804cc6bbbffc"
+  },
+  {
+    "chapter": 3,
+    "page": 8,
+    "file": "e03-p08.jpg",
+    "source": "https://www.peppercarrot.com/0_sources/ep03_The-secret-ingredients/low-res/fr_Pepper-and-Carrot_by-David-Revoy_E03P08.jpg",
+    "size": 433182,
+    "sha256": "14a9a2e2a2926e4ac40f516334e8713b8a001f56c2ca0e2926244a16d388af66"
+  }
+]

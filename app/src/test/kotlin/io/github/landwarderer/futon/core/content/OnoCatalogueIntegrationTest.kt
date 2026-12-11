@@ -44,7 +44,7 @@ class OnoCatalogueIntegrationTest {
 
     @Test
     fun approvedEditionPassesBrowseLocalSearchAndGlobalSearch() = runTest {
-        assertEquals(listOf(source), CleanContent.sources)
+        assertTrue(source in CleanContent.sources)
         val repo = repositoryFactory.create(source)
         assertEquals(listOf(approved), repo.getList(0, null, null))
         assertEquals(listOf(approved), repo.getList(0, null, MangaListFilter(query = "soeurs gremillet")))

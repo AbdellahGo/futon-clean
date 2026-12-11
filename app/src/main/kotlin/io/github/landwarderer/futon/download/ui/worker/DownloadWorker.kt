@@ -1,6 +1,7 @@
 package io.github.landwarderer.futon.download.ui.worker
 
 import io.github.landwarderer.futon.core.content.CleanContent
+import io.github.landwarderer.futon.core.content.BundledPageFiles
 
 import android.annotation.SuppressLint
 import android.app.NotificationManager
@@ -253,8 +254,14 @@ class DownloadWorker @AssistedInject constructor(
 								semaphore.withPermit {
 									runFailsafe {
 										val url = repo.getPageUrl(page)
-										val file = cache[url]
-											?: downloadFile(url, destination, repo.source, tempFiles)
+										val file = if (CleanContent.isBundledSource(repo.source)) {
+											destination.createTempFile("jpg").also {
+												tempFiles += it
+												BundledPageFiles.copyForDownload(applicationContext, page, it)
+											}
+										} else {
+											cache[url] ?: downloadFile(url, destination, repo.source, tempFiles)
+										}
 										output.addPage(
 											chapter = chapter,
 											file = file,
@@ -590,7 +597,7 @@ class DownloadWorker @AssistedInject constructor(
 					continue
 				}
 				val task = getTask(work.id) ?: continue
-				val constraints = createConstraints(allowMeteredNetwork, task.requiresCharging)
+				val constraints = createConstraints(allowMeteredNetwork, task.requiresCharging, task.mangaId)
 				val request = OneTimeWorkRequestBuilder<DownloadWorker>()
 					.setConstraints(constraints)
 					.addTag(TAG)
@@ -609,12 +616,14 @@ class DownloadWorker @AssistedInject constructor(
 			if (tasks.isEmpty()) {
 				return
 			}
-			val requests = tasks.filter { (manga, _) ->
-				CleanContent.allows(manga) && CleanContent.allowsChapterAccess(manga.source)
+			val requests = tasks.filter { (manga, task) ->
+				CleanContent.allows(manga) && CleanContent.allowsChapterAccess(manga.source) && manga.id == task.mangaId
 			}.map { (manga, task) ->
-				mangaDataRepository.storeManga(manga, replaceExisting = true)
+				if (!CleanContent.isBundledSource(manga.source)) {
+					mangaDataRepository.storeManga(manga, replaceExisting = true)
+				}
 				OneTimeWorkRequestBuilder<DownloadWorker>()
-					.setConstraints(createConstraints(task.allowMeteredNetwork, task.requiresCharging))
+					.setConstraints(createConstraints(task.allowMeteredNetwork, task.requiresCharging, task.mangaId))
 					.addTag(TAG)
 					.keepResultsForAtLeast(30, TimeUnit.DAYS)
 					.setBackoffCriteria(BackoffPolicy.LINEAR, 10, TimeUnit.SECONDS)
@@ -634,6 +643,13 @@ class DownloadWorker @AssistedInject constructor(
 			.setRequiredNetworkType(if (allowMeteredNetwork) NetworkType.CONNECTED else NetworkType.UNMETERED)
 			.setRequiresCharging(requiresCharging)
 			.build()
+
+		private fun createConstraints(allowMeteredNetwork: Boolean, requiresCharging: Boolean, mangaId: Long) =
+			if (CleanContent.findBundledManga(mangaId) == null) {
+				createConstraints(allowMeteredNetwork, requiresCharging)
+			} else {
+				Constraints.Builder().setRequiresCharging(requiresCharging).build()
+			}
 	}
 
 	companion object {

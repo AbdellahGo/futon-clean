@@ -20,6 +20,8 @@ import com.davemorrissey.labs.subscaleview.ImageSource
 import dagger.hilt.android.ActivityRetainedLifecycle
 import dagger.hilt.android.scopes.ActivityRetainedScoped
 import io.github.landwarderer.futon.core.LocalizedAppContext
+import io.github.landwarderer.futon.core.content.BundledPageFiles
+import io.github.landwarderer.futon.core.content.CleanContent
 import io.github.landwarderer.futon.core.exceptions.resolve.CaptchaAutoResolveCoordinator
 import io.github.landwarderer.futon.core.image.BitmapDecoderCompat
 import io.github.landwarderer.futon.core.network.CommonHeaders
@@ -300,6 +302,7 @@ class PageLoader @Inject constructor(
 		isPrefetch: Boolean,
 		skipCache: Boolean,
 	): Uri {
+		if (CleanContent.isBundledSource(page.source)) return BundledPageFiles.forReader(context, page).toUri()
 		val pageUrl = getPageUrl(page)
 		check(pageUrl.isNotBlank()) { "Cannot obtain full image url for $page" }
 		if (!skipCache) {

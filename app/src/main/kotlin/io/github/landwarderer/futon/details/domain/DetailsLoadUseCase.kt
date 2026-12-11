@@ -49,7 +49,7 @@ class DetailsLoadUseCase @Inject constructor(
 		val manga = requireNotNull(mangaDataRepository.resolveIntent(intent, withChapters = true)) {
 			"Cannot resolve intent $intent"
 		}
-		if (CleanContent.isWebsiteOnly(manga.source)) {
+		if (CleanContent.isWebsiteOnly(manga.source) || CleanContent.isBundledSource(manga.source)) {
 			val reviewed = CleanContent.requireAllowed(manga)
 			emit(MangaDetails(
 				manga = reviewed,

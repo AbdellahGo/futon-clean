@@ -424,7 +424,7 @@ class DetailsActivity :
 	private fun onMangaUpdated(details: MangaDetails) {
 		val manga = details.toManga()
 		with(viewBinding) {
-			chipFavorite.isVisible = !CleanContent.isWebsiteOnly(manga.source)
+			chipFavorite.isVisible = !CleanContent.isWebsiteOnly(manga.source) && !CleanContent.isBundledSource(manga.source)
 			textViewTitle.text = manga.title
 			textViewSubtitle.textAndVisible = manga.altTitles.joinToString("\n")
 			textViewNsfw16.isVisible = manga.contentRating == ContentRating.SUGGESTIVE

@@ -31,15 +31,20 @@ abstract class CachingMangaRepository(
 
 	final override suspend fun getDetails(manga: Manga): Manga = getDetails(manga, CachePolicy.ENABLED)
 
-	final override suspend fun getPages(chapter: MangaChapter): List<MangaPage> = pagesMutex.withLock(chapter.id) {
-		if (!CleanContent.allowsChapterAccess(source) || chapter.source != source) throw RejectedContentException()
-		cache.getPages(source, chapter.url)?.let { return it }
-		val pages = asyncSafe {
-			getPagesImpl(chapter).distinctById()
+	final override suspend fun getPages(chapter: MangaChapter): List<MangaPage> {
+		if (!CleanContent.allowsChapterAccess(source) || chapter.source !== source) throw RejectedContentException()
+		if (CleanContent.isBundledSource(source)) {
+			return getPagesImpl(chapter)
 		}
-		cache.putPages(source, chapter.url, pages)
-		pages
-	}.await()
+		return pagesMutex.withLock(chapter.id) {
+			cache.getPages(source, chapter.url)?.let { return it }
+			val pages = asyncSafe {
+				getPagesImpl(chapter).distinctById()
+			}
+			cache.putPages(source, chapter.url, pages)
+			pages
+		}.await()
+	}
 
 	final override suspend fun getRelated(seed: Manga): List<Manga> = relatedMangaMutex.withLock(seed.id) {
 		CleanContent.requireAllowed(seed)
@@ -51,22 +56,29 @@ abstract class CachingMangaRepository(
 		related
 	}.await()
 
-	suspend fun getDetails(manga: Manga, cachePolicy: CachePolicy): Manga = detailsMutex.withLock(manga.id) {
+	suspend fun getDetails(manga: Manga, cachePolicy: CachePolicy): Manga {
 		if (!CleanContent.allowsSource(source) || manga.source != source) throw RejectedContentException()
-		if (CleanContent.isWebsiteOnly(source)) CleanContent.requireAllowed(manga)
-		if (cachePolicy.readEnabled) {
-			cache.getDetails(source, manga.url)?.takeIf(CleanContent::allows)?.let { return it }
+		if (CleanContent.isWebsiteOnly(source) || CleanContent.isBundledSource(source)) {
+			return CleanContent.requireAllowed(manga)
 		}
-		val details = asyncSafe {
-			CleanContent.requireAllowed(getDetailsImpl(manga))
-		}
-		if (cachePolicy.writeEnabled) {
-			cache.putDetails(source, manga.url, details)
-		}
-		details
-	}.await()
+		return detailsMutex.withLock(manga.id) {
+			if (cachePolicy.readEnabled) {
+				cache.getDetails(source, manga.url)?.takeIf(CleanContent::allows)?.let { return it }
+			}
+			val details = asyncSafe {
+				CleanContent.requireAllowed(getDetailsImpl(manga))
+			}
+			if (cachePolicy.writeEnabled) {
+				cache.putDetails(source, manga.url, details)
+			}
+			details
+		}.await()
+	}
 
 	suspend fun peekDetails(manga: Manga): Manga? {
+		if (CleanContent.isBundledSource(source)) {
+			return manga.takeIf(CleanContent::allows)?.let(CleanContent::requireAllowed)
+		}
 		return cache.getDetails(source, manga.url)?.takeIf(CleanContent::allows)
 	}
 

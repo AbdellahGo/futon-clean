@@ -239,6 +239,11 @@ class AppRouter private constructor(
             CleanContent.findApprovedLink(url)?.let(::openOfficialSeries)
             return
         }
+        if (source != null && CleanContent.isBundledSource(source)) {
+            val approved = CleanContent.findApprovedLink(url)
+            if (approved != null && CleanContent.isBundledSource(approved.source) && openExternalBrowser(url)) return
+            return
+        }
         startActivity(browserIntent(contextOrNull() ?: return, url, source, title))
     }
 
@@ -380,7 +385,9 @@ class AppRouter private constructor(
             DownloadDialogFragment.unregisterCallback(fm)
         }
         DownloadDialogFragment().withArgs(1) {
-            putParcelableArray(KEY_MANGA, manga.mapToArray { ParcelableManga(it, withDescription = false) })
+            putParcelableArray(KEY_MANGA, manga.mapToArray {
+                ParcelableManga(it, withDescription = CleanContent.isBundledSource(it.source))
+            })
         }.showDistinct()
     }
 

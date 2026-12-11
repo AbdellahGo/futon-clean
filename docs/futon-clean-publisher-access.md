@@ -2,6 +2,8 @@
 
 Reviewed on 10 December 2026 for Futon Clean 10.1. The review used public terms, publisher help and catalogue text, and parser source code. No extension APKs or chapter images were used.
 
+See the [10.2 native source audit](futon-clean-native-sources.md) for additional candidates and the licensed French webcomic integrated for native reading.
+
 ## ONO
 
 ONO documents reading on its website and apps. Its terms describe free content, Coin and subscription access, and publisher-controlled streaming and temporary downloads. They prohibit framing and in-line linking. Futon Clean hands a public series URL to Android as a regular external link. ONO controls the reader, account, purchases and any content displayed after the handoff. [ONO terms, sections 5 and 11](https://www.ono.live/cgu) · [ONO reading help](https://support.ono.live/support/solutions/articles/12000091986-comment-lire-des-webtoons-sur-ono-)

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "language": "fr",
-  "builtInSources": ["ONO_FR_CURATED"],
+  "builtInSources": ["ONO_FR_CURATED", "PEPPERCARROT_FR"],
   "externalPackages": [],
   "externalRepositories": []
 }

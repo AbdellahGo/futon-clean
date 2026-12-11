@@ -2,8 +2,11 @@ package io.github.landwarderer.futon.core.content
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.lifecycle.ViewModelProvider
 import androidx.room.Room
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -21,6 +24,7 @@ import io.github.landwarderer.futon.core.exceptions.UnsupportedSourceException
 import io.github.landwarderer.futon.core.model.AnonymousMangaSource
 import io.github.landwarderer.futon.core.nav.AppRouter
 import io.github.landwarderer.futon.core.nav.MangaIntent
+import io.github.landwarderer.futon.core.nav.ReaderIntent
 import io.github.landwarderer.futon.core.parser.MangaDataRepository
 import io.github.landwarderer.futon.core.parser.MangaLinkResolver
 import io.github.landwarderer.futon.core.parser.MangaRepository
@@ -34,10 +38,17 @@ import io.github.landwarderer.futon.mihon.extensions.repo.RepoAvailableExtension
 import io.github.landwarderer.futon.search.domain.MangaSearchRepository
 import io.github.landwarderer.futon.search.domain.SearchKind
 import io.github.landwarderer.futon.search.domain.SearchV2Helper
+import io.github.landwarderer.futon.search.ui.multi.SearchActivity
+import io.github.landwarderer.futon.search.ui.multi.SearchResultsListModel
+import io.github.landwarderer.futon.search.ui.multi.SearchViewModel
+import io.github.landwarderer.futon.reader.initializeReaderTestWorkManager
+import io.github.landwarderer.futon.reader.ui.ReaderActivity
+import io.github.landwarderer.futon.reader.ui.ReaderViewModel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -89,7 +100,7 @@ class CleanContentIntegrationTest {
         val repo = factory.create(source)
         assertTrue(repo.getList(0, null, MangaListFilter(query = "Fixture")).isEmpty())
         assertTrue(repo.getList(0, null, null).isEmpty())
-        assertEquals(setOf(OnoCatalogue.source), sources.allMangaSources)
+        assertEquals(setOf(OnoCatalogue.source, PepperCarrotCatalogue.source), sources.allMangaSources)
         assertTrue(settings.isNsfwContentDisabled)
     }
 
@@ -106,6 +117,55 @@ class CleanContentIntegrationTest {
         assertNull(data.resolveIntent(MangaIntent.of(altered), withChapters = true))
         val unknownPath = "futon://fixture/manga?source=${approved.source.name}&name=Gremillet&url=%2Fwebtoon%2Ffixture"
         assertTrue(runCatching { resolver.resolve(Uri.parse(unknownPath)) }.exceptionOrNull() is RejectedContentException)
+    }
+
+    @Test
+    fun nativeFrenchChapterLoadsFromSignedAssets() = runBlocking(Dispatchers.IO) {
+        val approved = PepperCarrotCatalogue.manga
+        val repo = factory.create(approved.source)
+        assertEquals(approved, repo.getDetails(approved.copy(chapters = null)))
+        val chapters = repo.getDetails(approved).chapters.orEmpty()
+        assertEquals(listOf(1f, 2f, 3f), chapters.map { it.number })
+        val pages = chapters.map { repo.getPages(it) }
+        assertEquals(listOf(5, 7, 9), pages.map { it.size })
+        for (page in pages.flatten()) {
+            val image = BundledPageFiles.forReader(context, page)
+            val decoded = BitmapFactory.decodeFile(image.path)
+            assertTrue(decoded.width > 0 && decoded.height > 0)
+            decoded.recycle()
+        }
+    }
+
+    @Test
+    fun nativeReaderOpensChapterFromRealMangaIntent() = runBlocking {
+        initializeReaderTestWorkManager(context)
+        val approved = PepperCarrotCatalogue.manga
+        val intent = ReaderIntent.Builder(context).manga(approved).build().intent
+        ActivityScenario.launch<ReaderActivity>(intent).use { scenario ->
+            lateinit var model: ReaderViewModel
+            scenario.onActivity { model = ViewModelProvider(it)[ReaderViewModel::class.java] }
+            val content = withTimeout(20_000) { model.content.first { it.pages.isNotEmpty() } }
+            assertEquals(approved.chapters!!.first().id, content.pages.first().chapterId)
+        }
+    }
+
+    @Test
+    fun globalSearchPublishesBundledResultWhenCatalogueReturnsImmediately() = runBlocking {
+        initializeReaderTestWorkManager(context)
+        val intent = Intent(context, SearchActivity::class.java).putExtra(AppRouter.KEY_QUERY, "Pepper")
+        ActivityScenario.launch<SearchActivity>(intent).use { scenario ->
+            lateinit var model: SearchViewModel
+            scenario.onActivity { model = ViewModelProvider(it)[SearchViewModel::class.java] }
+            val approvedId = PepperCarrotCatalogue.manga.id
+            val results = withTimeout(20_000) {
+                model.list.first { models ->
+                    models.filterIsInstance<SearchResultsListModel>().any { group ->
+                        group.list.any { it.id == approvedId }
+                    }
+                }
+            }
+            assertTrue(results.isNotEmpty())
+        }
     }
 
     @Test

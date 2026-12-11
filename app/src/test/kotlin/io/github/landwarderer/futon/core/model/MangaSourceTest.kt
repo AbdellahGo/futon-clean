@@ -2,6 +2,7 @@ package io.github.landwarderer.futon.core.model
 
 import io.github.landwarderer.futon.core.content.CleanContent
 import io.github.landwarderer.futon.core.content.OnoCatalogue
+import io.github.landwarderer.futon.core.content.PepperCarrotCatalogue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -11,7 +12,7 @@ class MangaSourceTest {
 
     @Test
     fun legacySourcesStayUnregisteredWhenOnoIsBuiltIn() {
-        assertEquals(listOf(OnoCatalogue.source), CleanContent.sources)
+        assertEquals(listOf(OnoCatalogue.source, PepperCarrotCatalogue.source), CleanContent.sources)
         assertTrue(CleanContent.allowsSource(MangaSource("ONO_FR_CURATED")))
         assertEquals(UnknownMangaSource, MangaSource("MANGADEX"))
         assertEquals(UnknownMangaSource, MangaSource("ROYALROAD"))

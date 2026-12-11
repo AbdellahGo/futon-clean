@@ -22,9 +22,17 @@ With an Android device or emulator connected, run the focused integration covera
 
 ## What this edition can verify
 
-Version 10.1 ships a small, built-in ONO catalogue with one reviewed French edition. See [French publisher access review](futon-clean-publisher-access.md) for the approved title, evidence and limits. Unclassified downloaded and imported files, including PDFs and novels, are unavailable inside Clean. Existing app-private data in original Futon and user files are retained. The Clean database keeps restored work records for backup and sync while its visibility view excludes them from reading, library search and browsing.
+Version 10.2 adds three French Pepper&Carrot episodes for native, offline reading. The prior ONO catalogue remains a link to one reviewed title. See the [native source audit](futon-clean-native-sources.md) for the cleared media and the remaining publisher access gaps. Unclassified downloaded and imported files, including PDFs and novels, are unavailable inside Clean. Existing app-private data in original Futon and user files are retained. The Clean database keeps restored work records for backup and sync while its visibility view excludes them from reading, library search and browsing.
 
-The policy requires a reviewed French adapter, authenticated per-work All Ages classification, complete classification metadata and consistent indicators. It then checks normalized labels, title, alternate titles, description and tags. A keyword match is one rejection signal. Positive policy tests use metadata-only synthetic French fixtures. Live content pixel classification and a verified local-file reader are outside this build. The upstream cross-chapter prefetch test requires a readable source and is skipped in this edition. The excluded novel adapters' parser tests are retained under `app/src/unbundledNovelSourceTests`.
+The policy requires a reviewed French adapter, positive per-work All Ages classification, complete classification metadata and consistent indicators. It then checks normalized labels, title, alternate titles, description and tags. A keyword match is one rejection signal. The native source also verifies the chapter and page against the packaged publisher edition. The upstream network prefetch fixture remains excluded because its synthetic source is unapproved. The excluded novel adapters' parser tests are retained under `app/src/unbundledNovelSourceTests`.
+
+## Verification results for 10.2
+
+- Gradle completed the debug build, the Android test APK and the JVM suite. JVM results were 220 passes, one existing skip and zero failures, including the four Pepper&Carrot integration tests.
+- All nine focused Android instrumentation tests passed on an isolated Android 16 AVD. They covered the native reader activity, Android decoding of all 21 packaged images, the global search loading regression, synthetic rejections, backup quarantine and unapproved package and repository rejection.
+- The signed production APK upgraded 10.1 successfully on that AVD. With airplane mode active and Wi-Fi off, the real app returned the title in global and source-specific searches, opened the three-chapter details page, launched the native reader and exported a 9,106,781-byte CBZ through the production download worker. The source-specific synthetic unknown query returned no work. Each of the 21 archived JPEGs matched the official publisher SHA-256 recorded at retrieval.
+- APK inspection verified the allowlist, all 21 reviewed files and the absence of the unapproved concrete parsers across 22 DEX files. The signing certificate matches 10.1. Package `io.github.landwarderer.futon.clean`, version code `100002`, Android 6.0 and up, architectures `arm64-v8a`, `armeabi-v7a`, `x86` and `x86_64`.
+- `dist/Futon-Clean-v10.2.apk` is 68,445,108 bytes. SHA-256 `757FB789F180DEA8BF69E0EBAC8AD6F332ADFA374FE3341FF8BEF1E747544194`.
 
 ## Verification results for 10.1
 
