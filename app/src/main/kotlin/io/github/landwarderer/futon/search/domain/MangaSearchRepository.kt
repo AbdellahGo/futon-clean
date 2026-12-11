@@ -232,7 +232,7 @@ class MangaSearchRepository @Inject constructor(
 			return emptyList()
 		}
 		val skipNsfw = settings.isNsfwContentDisabled
-		val allSources: List<MangaSource> = sourcesRepository.allMangaSources.toList()
+		val allSources: List<MangaSource> = sourcesRepository.allMangaSources.toList() + NovelParserSource.entries
 		val sources = allSources
 			.filter { x ->
 				(!x.isNsfw() || !skipNsfw) && x.getTitle(context).contains(query, ignoreCase = true)

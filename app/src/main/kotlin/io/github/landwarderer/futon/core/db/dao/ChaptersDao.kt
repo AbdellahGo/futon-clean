@@ -1,6 +1,5 @@
 package io.github.landwarderer.futon.core.db.dao
 
-import io.github.landwarderer.futon.core.content.CLEAN_VISIBLE_ID_QUERY
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -11,16 +10,16 @@ import io.github.landwarderer.futon.core.db.entity.ChapterEntity
 @Dao
 abstract class ChaptersDao {
 
-	@Query("SELECT * FROM chapters WHERE manga_id IN ($CLEAN_VISIBLE_ID_QUERY) AND manga_id = :mangaId ORDER BY `index` ASC")
+	@Query("SELECT * FROM chapters WHERE manga_id = :mangaId ORDER BY `index` ASC")
 	abstract suspend fun findAll(mangaId: Long): List<ChapterEntity>
 
-	@Query("SELECT * FROM chapters WHERE manga_id IN ($CLEAN_VISIBLE_ID_QUERY) AND manga_id = :mangaId AND chapter_id = :chapterId")
+	@Query("SELECT * FROM chapters WHERE manga_id = :mangaId AND chapter_id = :chapterId")
 	abstract suspend fun find(mangaId: Long, chapterId: Long): ChapterEntity?
 
 	@Query("DELETE FROM chapters WHERE manga_id = :mangaId")
 	abstract suspend fun deleteAll(mangaId: Long)
 
-	@Query("DELETE FROM chapters WHERE manga_id IN ($CLEAN_VISIBLE_ID_QUERY) AND manga_id NOT IN (SELECT manga_id FROM history WHERE deleted_at = 0) AND manga_id NOT IN (SELECT manga_id FROM favourites WHERE deleted_at = 0)")
+	@Query("DELETE FROM chapters WHERE manga_id NOT IN (SELECT manga_id FROM history WHERE deleted_at = 0) AND manga_id NOT IN (SELECT manga_id FROM favourites WHERE deleted_at = 0)")
 	abstract suspend fun gc()
 
 	@Transaction

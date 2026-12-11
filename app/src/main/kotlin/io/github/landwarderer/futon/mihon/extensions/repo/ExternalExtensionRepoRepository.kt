@@ -1,18 +1,23 @@
 package io.github.landwarderer.futon.mihon.extensions.repo
 
 import android.content.Context
+import android.net.Uri
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
-import io.github.landwarderer.futon.core.content.CleanContent
 import io.github.landwarderer.futon.core.db.MangaDatabase
 import io.github.landwarderer.futon.core.db.dao.ExternalExtensionRepoDao
 import io.github.landwarderer.futon.core.db.entity.ExternalExtensionRepoEntity
 import io.github.landwarderer.futon.core.util.ext.getDisplayMessage
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
+import java.io.File
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -28,13 +33,11 @@ class ExternalExtensionRepoRepository @Inject constructor(
 
 
 	fun observeByType(type: ExternalExtensionType): Flow<List<ExternalExtensionRepo>> {
-		return dao.observeByType(type).map { list ->
-			list.filter { CleanContent.allowsExternalRepository(it.baseUrl) }.map { it.toDomain() }
-		}
+		return dao.observeByType(type).map { list -> list.map { it.toDomain() } }
 	}
 
 	suspend fun getByType(type: ExternalExtensionType): List<ExternalExtensionRepo> {
-		return dao.getByType(type).filter { CleanContent.allowsExternalRepository(it.baseUrl) }.map { it.toDomain() }
+		return dao.getByType(type).map { it.toDomain() }
 	}
 
 	suspend fun addRepo(type: ExternalExtensionType, indexUrl: String): AddRepoResult {
@@ -48,7 +51,6 @@ class ExternalExtensionRepoRepository @Inject constructor(
 	}
 
 	suspend fun prepareAddRepo(type: ExternalExtensionType, indexUrl: String): PrepareAddRepoResult {
-		if (!CleanContent.allowsExternalRepository(indexUrl)) return PrepareAddRepoResult.InvalidUrl
 		Log.d(TAG, "prepareAddRepo:start type=$type input=$indexUrl")
 		val normalizedIndexUrl = service.normalizeIndexUrl(indexUrl) ?: return PrepareAddRepoResult.InvalidUrl
 			.also { Log.d(TAG, "prepareAddRepo:invalidUrl type=$type input=$indexUrl") }
@@ -58,7 +60,7 @@ class ExternalExtensionRepoRepository @Inject constructor(
 			Log.d(TAG, "prepareAddRepo:duplicateBaseUrl type=$type baseUrl=$baseUrl")
 			return PrepareAddRepoResult.RepoAlreadyExists
 		}
-		val repo = runCatching { service.fetchRepoDetails(baseUrl, type) }
+		val repo = runCatchingCancellable { service.fetchRepoDetails(baseUrl, type, normalizedIndexUrl) }
 			.onFailure { error ->
 				Log.e(TAG, "prepareAddRepo:fetchFailed type=$type baseUrl=$baseUrl message=${error.message}", error)
 			}
@@ -78,7 +80,6 @@ class ExternalExtensionRepoRepository @Inject constructor(
 	}
 
 	suspend fun confirmAddRepo(repo: ExternalExtensionRepo): AddRepoResult {
-		if (!CleanContent.allowsExternalRepository(repo.baseUrl)) return AddRepoResult.InvalidUrl
 		Log.d(TAG, "confirmAddRepo:start type=${repo.type} baseUrl=${repo.baseUrl} name=${repo.displayName}")
 		if (dao.get(repo.type, repo.baseUrl) != null) {
 			Log.d(TAG, "confirmAddRepo:duplicateBaseUrl type=${repo.type} baseUrl=${repo.baseUrl}")
@@ -99,15 +100,43 @@ class ExternalExtensionRepoRepository @Inject constructor(
 
 	suspend fun delete(repo: ExternalExtensionRepo) {
 		dao.delete(repo.type, repo.baseUrl)
+		repo.localIndex?.let { File(localIndexDirectory, it).delete() }
 	}
+
+	suspend fun importRepo(type: ExternalExtensionType, url: String, uri: Uri): AddRepoResult =
+		withContext(Dispatchers.IO) {
+			val indexUrl = service.normalizeIndexUrl(url) ?: return@withContext AddRepoResult.InvalidUrl
+			val baseUrl = service.baseUrlFromIndexUrl(indexUrl)
+			if (dao.get(type, baseUrl) != null) return@withContext AddRepoResult.RepoAlreadyExists
+			runCatchingCancellable {
+				val contents = requireNotNull(appContext.contentResolver.openInputStream(uri))
+					.bufferedReader().use { it.readText() }.removePrefix("\uFEFF").trim()
+				if (contents.startsWith("{")) {
+					val metadata = service.parseRepoDetails(contents, baseUrl, type, indexUrl)
+					return@runCatchingCancellable confirmAddRepo(metadata)
+				}
+				val repo = service.fetchRepoDetails(baseUrl, type, indexUrl)
+				service.parseAvailableExtensions(contents, repo)
+				check(localIndexDirectory.isDirectory || localIndexDirectory.mkdirs() || localIndexDirectory.isDirectory)
+				val name = "${UUID.randomUUID()}.json"
+				val file = File(localIndexDirectory, name)
+				var retained = false
+				try {
+					file.writeText(contents)
+					confirmAddRepo(repo.copy(localIndex = name)).also { retained = it is AddRepoResult.Success }
+				} finally {
+					if (!retained) file.delete()
+				}
+			}.getOrElse { AddRepoResult.FetchFailed(it) }
+		}
 
 	suspend fun refresh(type: ExternalExtensionType) {
 		getByType(type).forEach { refresh(it) }
 	}
 
 	suspend fun refresh(repo: ExternalExtensionRepo) {
-		if (!CleanContent.allowsExternalRepository(repo.baseUrl)) return
-		val refreshed = runCatching { service.fetchRepoDetails(repo.baseUrl, repo.type) }
+		if (repo.localIndex != null) return
+		val refreshed = runCatchingCancellable { service.fetchRepoDetails(repo.baseUrl, repo.type, repo.indexUrl) }
 		val now = System.currentTimeMillis()
 		val entity = if (refreshed.isSuccess) {
 			refreshed.getOrThrow().copy(
@@ -138,11 +167,21 @@ class ExternalExtensionRepoRepository @Inject constructor(
 		val repos = getByType(type)
 		Log.d(TAG, "getCatalogExtensions:db_repos count=${repos.size}")
 		val results = repos
-			.map { repo -> async { service.fetchAvailableExtensions(repo) } }
+			.map { repo ->
+				async(Dispatchers.IO) {
+					val localIndex = repo.localIndex
+					if (localIndex == null) {
+						service.fetchAvailableExtensions(repo)
+					} else {
+						runCatchingCancellable {
+							service.parseAvailableExtensions(File(localIndexDirectory, localIndex).readText(), repo)
+						}.getOrDefault(emptyList())
+					}
+				}
+			}
 			.awaitAll()
 		Log.d(TAG, "getCatalogExtensions:fetched count=${results.size} total_extensions=${results.sumOf { it.size }}")
 		results.flatten()
-			.filter { CleanContent.allowsExternalPackage(it.pkgName) }
 			.groupBy { it.pkgName }
 			.map { (_, list) -> list.maxByOrNull { it.versionCode }!! }
 			.sortedWith(compareBy<RepoAvailableExtension> { it.lang }.thenBy { it.name.lowercase() })
@@ -164,6 +203,8 @@ class ExternalExtensionRepoRepository @Inject constructor(
 		data object RepoAlreadyExists : PrepareAddRepoResult
 	}
 
+	private val localIndexDirectory get() = File(appContext.filesDir, "extension-repo-indexes")
+
 	private companion object {
 		const val TAG = "ExtensionRepo"
 	}
@@ -182,6 +223,8 @@ private fun ExternalExtensionRepoEntity.toDomain(): ExternalExtensionRepo {
 		lastSuccessAt = lastSuccessAt,
 		lastError = lastError,
 		version = version,
+		indexUrl = indexUrl,
+		localIndex = localIndex,
 	)
 }
 
@@ -198,5 +241,7 @@ private fun ExternalExtensionRepo.toEntity(): ExternalExtensionRepoEntity {
 		lastSuccessAt = lastSuccessAt,
 		lastError = lastError,
 		version = version,
+		indexUrl = indexUrl,
+		localIndex = localIndex,
 	)
 }

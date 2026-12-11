@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.runInterruptible
-import io.github.landwarderer.futon.core.content.CleanContent
 import io.github.landwarderer.futon.core.model.isLocal
 import io.github.landwarderer.futon.core.nav.MangaIntent
 import io.github.landwarderer.futon.core.os.NetworkState
@@ -48,17 +47,6 @@ class DetailsLoadUseCase @Inject constructor(
 	operator fun invoke(intent: MangaIntent, force: Boolean): Flow<MangaDetails> = flow {
 		val manga = requireNotNull(mangaDataRepository.resolveIntent(intent, withChapters = true)) {
 			"Cannot resolve intent $intent"
-		}
-		if (CleanContent.isWebsiteOnly(manga.source) || CleanContent.isBundledSource(manga.source)) {
-			val reviewed = CleanContent.requireAllowed(manga)
-			emit(MangaDetails(
-				manga = reviewed,
-				localManga = null,
-				override = null,
-				description = reviewed.description,
-				isLoaded = true,
-			))
-			return@flow
 		}
 		val override = mangaDataRepository.getOverride(manga.id)
 		emit(

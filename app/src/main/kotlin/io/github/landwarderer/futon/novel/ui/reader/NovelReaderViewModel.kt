@@ -3,7 +3,6 @@ package io.github.landwarderer.futon.novel.ui.reader
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.github.landwarderer.futon.core.content.CleanContent
 import io.github.landwarderer.futon.core.model.parcelable.ParcelableManga
 import io.github.landwarderer.futon.core.nav.AppRouter
 import io.github.landwarderer.futon.core.parser.MangaDataRepository
@@ -38,7 +37,6 @@ class NovelReaderViewModel @Inject constructor(
 ) : BaseViewModel() {
 
 	private val initialManga: Manga? = savedStateHandle.get<ParcelableManga>(AppRouter.KEY_MANGA)?.manga
-		?.takeIf(CleanContent::allows)
 	private val mangaId: Long = savedStateHandle.get<Long>(AppRouter.KEY_ID) ?: initialManga?.id ?: 0L
 	private val initialState: ReaderState? = savedStateHandle.get<ReaderState>(ReaderIntent.EXTRA_STATE)
 
@@ -95,7 +93,7 @@ class NovelReaderViewModel @Inject constructor(
 					_manga.value = current
 				}
 
-				if (current == null || !CleanContent.allows(current)) {
+				if (current == null) {
 					_isReadingLoading.value = false
 					return@launchJob
 				}

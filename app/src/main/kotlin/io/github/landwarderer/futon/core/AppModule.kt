@@ -27,7 +27,6 @@ import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.ElementsIntoSet
 import io.github.landwarderer.futon.BuildConfig
 import io.github.landwarderer.futon.backups.domain.BackupObserver
-import io.github.landwarderer.futon.core.content.CleanContent
 import io.github.landwarderer.futon.core.db.MangaDatabase
 import io.github.landwarderer.futon.core.exceptions.resolve.CaptchaAutoResolveCoordinator
 import io.github.landwarderer.futon.core.exceptions.resolve.CaptchaHandler
@@ -67,8 +66,10 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import okhttp3.OkHttpClient
+import org.koitharu.kotatsu.parsers.DirectParsersAccess
 import org.koitharu.kotatsu.parsers.MangaLoaderContext
 import org.koitharu.kotatsu.parsers.ParsersBundle
+import io.github.landwarderer.futon.core.parser.EmptyParsersBundle
 import javax.inject.Provider
 import javax.inject.Singleton
 
@@ -86,7 +87,10 @@ interface AppModule {
 
 		@Provides
 		@Singleton
-		fun provideParsersBundle(): ParsersBundle = CleanContent
+		@OptIn(DirectParsersAccess::class)
+		fun provideParsersBundle(): ParsersBundle = EmptyParsersBundle.also {
+			io.github.landwarderer.futon.core.model.setActiveParsersBundle(it)
+		}
 
 		@Provides
 		@LocalizedAppContext

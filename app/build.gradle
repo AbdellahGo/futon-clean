@@ -1,5 +1,4 @@
 import java.time.LocalDateTime
-import groovy.json.JsonSlurper
 
 plugins {
 	id 'com.android.application'
@@ -13,14 +12,6 @@ plugins {
 	// id 'dev.reformator.stacktracedecoroutinator'
     id 'io.sentry.android.gradle' version '6.1.0'
     alias(libs.plugins.compose.compiler)
-}
-
-def cleanAllowlist = new JsonSlurper().parse(file('src/main/assets/sources-allowlist.json'))
-if (cleanAllowlist != [
-    schemaVersion: 1, language: 'fr', builtInSources: ['ONO_FR_CURATED', 'PEPPERCARROT_FR'],
-    externalPackages: [], externalRepositories: []
-]) {
-    throw new GradleException('Source approval requires a reviewed adapter and changes to the Clean build and policy.')
 }
 
 android {
@@ -38,8 +29,8 @@ android {
 		applicationId 'io.github.landwarderer.futon.clean'
 		minSdk = 23
 		targetSdk = 36
-		versionCode project.hasProperty('versionCode') ? project.property('versionCode').toInteger() : 100002
-        versionName project.hasProperty('versionName') ? project.property('versionName') : '10.2'
+		versionCode project.hasProperty('versionCode') ? project.property('versionCode').toInteger() : 100003
+        versionName project.hasProperty('versionName') ? project.property('versionName') : '10.3'
         generatedDensities = []
 		testInstrumentationRunner 'io.github.landwarderer.futon.HiltTestRunner'
 		ksp {

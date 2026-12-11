@@ -9,7 +9,6 @@ import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import io.github.landwarderer.futon.bookmarks.data.BookmarkEntity
 import io.github.landwarderer.futon.bookmarks.data.BookmarksDao
-import io.github.landwarderer.futon.core.content.VisibleManga
 import io.github.landwarderer.futon.core.db.converters.DataConverters
 import io.github.landwarderer.futon.core.db.dao.ChaptersDao
 import io.github.landwarderer.futon.core.db.dao.ExternalExtensionRepoDao
@@ -51,6 +50,7 @@ import io.github.landwarderer.futon.core.db.migrations.Migration2To3
 import io.github.landwarderer.futon.core.db.migrations.Migration30To31
 import io.github.landwarderer.futon.core.db.migrations.Migration31To32
 import io.github.landwarderer.futon.core.db.migrations.Migration32To33
+import io.github.landwarderer.futon.core.db.migrations.Migration33To34
 import io.github.landwarderer.futon.core.db.migrations.Migration3To4
 import io.github.landwarderer.futon.core.db.migrations.Migration4To5
 import io.github.landwarderer.futon.core.db.migrations.Migration5To6
@@ -87,7 +87,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-const val DATABASE_VERSION = 33
+const val DATABASE_VERSION = 34
 
 @Database(
 	entities = [
@@ -97,7 +97,6 @@ const val DATABASE_VERSION = 33
 		MangaSourceEntity::class, StatsEntity::class, LocalMangaIndexEntity::class, ExternalExtensionRepoEntity::class,
 		DownloadQueueEntity::class, SmartDownloadEntity::class, SourcePresetEntity::class,
 	],
-	views = [VisibleManga::class],
 	version = DATABASE_VERSION,
 )
 @TypeConverters(DataConverters::class)
@@ -176,6 +175,7 @@ fun getDatabaseMigrations(context: Context): Array<Migration> = arrayOf(
 	Migration30To31(),
 	Migration31To32(),
 	Migration32To33(),
+	Migration33To34(),
 )
 
 fun MangaDatabase(context: Context): MangaDatabase = Room

@@ -1,6 +1,5 @@
 package io.github.landwarderer.futon.core.db.dao
 
-import io.github.landwarderer.futon.core.content.CLEAN_VISIBLE_ID_QUERY
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -22,14 +21,13 @@ abstract class TrackLogsDao : MangaQueryBuilder.ConditionCallback {
 		filterOptions: Set<ListFilterOption>,
 	): Flow<List<TrackLogWithManga>> = observeAllImpl(
 		MangaQueryBuilder("track_logs", this)
-			.where("manga_id IN ($CLEAN_VISIBLE_ID_QUERY)")
 			.filters(filterOptions)
 			.limit(limit)
 			.orderBy("created_at DESC")
 			.build(),
 	)
 
-	@Query("SELECT COUNT(*) FROM track_logs WHERE manga_id IN ($CLEAN_VISIBLE_ID_QUERY) AND unread = 1")
+	@Query("SELECT COUNT(*) FROM track_logs WHERE unread = 1")
 	abstract fun observeUnreadCount(): Flow<Int>
 
 	@Query("DELETE FROM track_logs")
@@ -38,7 +36,7 @@ abstract class TrackLogsDao : MangaQueryBuilder.ConditionCallback {
 	@Query("UPDATE track_logs SET unread = 0 WHERE id = :id")
 	abstract suspend fun markAsRead(id: Long)
 
-	@Query("SELECT * FROM track_logs WHERE manga_id IN ($CLEAN_VISIBLE_ID_QUERY) AND id = :id")
+	@Query("SELECT * FROM track_logs WHERE id = :id")
 	abstract suspend fun find(id: Long): TrackLogEntity?
 
 	@Query("DELETE FROM track_logs WHERE id = :id")

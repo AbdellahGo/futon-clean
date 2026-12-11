@@ -10,7 +10,6 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.widget.Toast
-import androidx.core.view.isVisible
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.text.buildSpannedString
 import androidx.core.text.inSpans
@@ -22,7 +21,6 @@ import com.google.android.material.button.MaterialSplitButton
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.flow.combine
 import io.github.landwarderer.futon.R
-import io.github.landwarderer.futon.core.content.CleanContent
 import io.github.landwarderer.futon.core.model.isLocal
 import io.github.landwarderer.futon.core.nav.AppRouter
 import io.github.landwarderer.futon.core.nav.ReaderIntent
@@ -77,17 +75,9 @@ class ReadButtonDelegate(
 	fun attach(lifecycleOwner: LifecycleOwner) {
 		buttonRead.setOnClickListener(this)
 		buttonMenu.setOnClickListener(this)
-		combine(viewModel.isLoading, viewModel.historyInfo, viewModel.mangaDetails, ::Triple)
-			.observe(lifecycleOwner) { (isLoading, historyInfo, details) ->
-				val manga = details?.toManga()
-				val websiteOnly = manga != null && CleanContent.isWebsiteOnly(manga.source)
-				buttonMenu.isVisible = !websiteOnly
-				if (websiteOnly) {
-					buttonRead.setText(R.string.open_on_publisher_site)
-					splitButton.isEnabled = !isLoading
-				} else {
-					onHistoryChanged(isLoading, historyInfo)
-				}
+		combine(viewModel.isLoading, viewModel.historyInfo, ::Pair)
+			.observe(lifecycleOwner) { (isLoading, historyInfo) ->
+				onHistoryChanged(isLoading, historyInfo)
 			}
 	}
 
@@ -117,12 +107,6 @@ class ReadButtonDelegate(
 
 	private fun openReader(isIncognitoMode: Boolean) {
 		val manga = viewModel.getMangaOrNull() ?: return
-		if (CleanContent.isWebsiteOnly(manga.source)) {
-			if (!router.openOfficialSeries(manga)) {
-				Snackbar.make(buttonRead, R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
-			}
-			return
-		}
 		if (viewModel.historyInfo.value.isChapterMissing) {
 			Snackbar.make(buttonRead, R.string.chapter_is_missing, Snackbar.LENGTH_SHORT)
 				.show() // TODO

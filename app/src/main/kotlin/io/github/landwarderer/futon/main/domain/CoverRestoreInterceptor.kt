@@ -6,8 +6,6 @@ import coil3.request.ErrorResult
 import coil3.request.ImageResult
 import io.github.landwarderer.futon.bookmarks.domain.Bookmark
 import io.github.landwarderer.futon.bookmarks.domain.BookmarksRepository
-import io.github.landwarderer.futon.core.content.CleanContent
-import io.github.landwarderer.futon.core.content.RejectedContentException
 import io.github.landwarderer.futon.core.model.isLocal
 import io.github.landwarderer.futon.core.parser.MangaDataRepository
 import io.github.landwarderer.futon.core.parser.MangaRepository
@@ -31,8 +29,6 @@ class CoverRestoreInterceptor @Inject constructor(
 
 	override suspend fun intercept(chain: Interceptor.Chain): ImageResult {
 		val request = chain.request
-		request.extras[mangaKey]?.let(CleanContent::requireAllowed)
-		request.extras[bookmarkKey]?.manga?.let(CleanContent::requireAllowed)
 		val result = chain.proceed()
 		if (result is ErrorResult && result.throwable.shouldRestore()) {
 			request.extras[bookmarkKey]?.let {
@@ -116,6 +112,6 @@ class CoverRestoreInterceptor @Inject constructor(
 	}
 
 	private fun Throwable.shouldRestore(): Boolean {
-		return this is Exception && this !is RejectedContentException
+		return this is Exception // any Exception but not Error
 	}
 }

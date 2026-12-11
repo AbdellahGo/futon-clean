@@ -1,6 +1,5 @@
 package io.github.landwarderer.futon.favourites.data
 
-import io.github.landwarderer.futon.core.content.CLEAN_VISIBLE_ID_QUERY
 import android.database.DatabaseUtils.sqlEscapeString
 import androidx.room.Dao
 import androidx.room.Insert
@@ -34,15 +33,15 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 	/** SELECT **/
 
 	@Transaction
-	@Query("SELECT * FROM favourites WHERE manga_id IN ($CLEAN_VISIBLE_ID_QUERY) AND deleted_at = 0 GROUP BY manga_id ORDER BY created_at DESC")
+	@Query("SELECT * FROM favourites WHERE deleted_at = 0 GROUP BY manga_id ORDER BY created_at DESC")
 	abstract suspend fun findAll(): List<FavouriteManga>
 
 	@Transaction
-	@Query("SELECT * FROM favourites WHERE manga_id IN ($CLEAN_VISIBLE_ID_QUERY) AND deleted_at = 0 GROUP BY manga_id ORDER BY created_at DESC LIMIT :limit")
+	@Query("SELECT * FROM favourites WHERE deleted_at = 0 GROUP BY manga_id ORDER BY created_at DESC LIMIT :limit")
 	abstract suspend fun findLast(limit: Int): List<FavouriteManga>
 
 	@Transaction
-	@Query("SELECT manga.* FROM favourites INNER JOIN manga ON manga.manga_id = favourites.manga_id AND manga.manga_id IN ($CLEAN_VISIBLE_ID_QUERY) WHERE favourites.deleted_at = 0 AND (manga.title LIKE :query OR manga.alt_title LIKE :query) LIMIT :limit")
+	@Query("SELECT manga.* FROM favourites LEFT JOIN manga ON manga.manga_id = favourites.manga_id WHERE favourites.deleted_at = 0 AND (manga.title LIKE :query OR manga.alt_title LIKE :query) LIMIT :limit")
 	abstract suspend fun searchByTitle(query: String, limit: Int): List<MangaWithTags>
 
 	/**
@@ -52,7 +51,7 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 	 */
 	@Transaction
 	@Query(
-		"SELECT manga.* FROM favourites INNER JOIN manga ON manga.manga_id = favourites.manga_id AND manga.manga_id IN ($CLEAN_VISIBLE_ID_QUERY) " +
+		"SELECT manga.* FROM favourites LEFT JOIN manga ON manga.manga_id = favourites.manga_id " +
 			"WHERE favourites.deleted_at = 0 AND (" +
 			"manga.title LIKE :pattern ESCAPE '\\' OR manga.alt_title LIKE :pattern ESCAPE '\\' " +
 			"OR manga.source IN (:sourceNames) " +
@@ -63,11 +62,11 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 	abstract suspend fun filter(pattern: String, sourceNames: List<String>, limit: Int): List<MangaWithTags>
 
 	@Transaction
-	@Query("SELECT manga.* FROM favourites INNER JOIN manga ON manga.manga_id = favourites.manga_id AND manga.manga_id IN ($CLEAN_VISIBLE_ID_QUERY) WHERE favourites.deleted_at = 0 AND (manga.author LIKE :query) LIMIT :limit")
+	@Query("SELECT manga.* FROM favourites LEFT JOIN manga ON manga.manga_id = favourites.manga_id WHERE favourites.deleted_at = 0 AND (manga.author LIKE :query) LIMIT :limit")
 	abstract suspend fun searchByAuthor(query: String, limit: Int): List<MangaWithTags>
 
 	@Transaction
-	@Query("SELECT manga.* FROM favourites INNER JOIN manga ON manga.manga_id = favourites.manga_id AND manga.manga_id IN ($CLEAN_VISIBLE_ID_QUERY) WHERE favourites.deleted_at = 0 AND EXISTS(SELECT 1 FROM tags LEFT JOIN manga_tags ON manga_tags.tag_id = tags.tag_id WHERE manga_tags.manga_id = manga.manga_id AND tags.title LIKE :query) LIMIT :limit")
+	@Query("SELECT manga.* FROM favourites LEFT JOIN manga ON manga.manga_id = favourites.manga_id WHERE favourites.deleted_at = 0 AND EXISTS(SELECT 1 FROM tags LEFT JOIN manga_tags ON manga_tags.tag_id = tags.tag_id WHERE manga_tags.manga_id = manga.manga_id AND tags.title LIKE :query) LIMIT :limit")
 	abstract suspend fun searchByTag(query: String, limit: Int): List<MangaWithTags>
 
 	fun observeAll(
@@ -93,7 +92,7 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 
 	@Transaction
 	@Query(
-		"SELECT * FROM favourites WHERE manga_id IN ($CLEAN_VISIBLE_ID_QUERY) AND category_id = :categoryId AND deleted_at = 0 " +
+		"SELECT * FROM favourites WHERE category_id = :categoryId AND deleted_at = 0 " +
 			"GROUP BY manga_id ORDER BY created_at DESC",
 	)
 	abstract suspend fun findAll(categoryId: Long): List<FavouriteManga>
@@ -106,7 +105,7 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 		search: LibrarySearchQuery = LibrarySearchQuery.EMPTY,
 	): Flow<List<FavouriteManga>> = observeAllImpl(
 		MangaQueryBuilder(TABLE_FAVOURITES, this)
-			.join("INNER JOIN manga ON favourites.manga_id = manga.manga_id AND manga.manga_id IN ($CLEAN_VISIBLE_ID_QUERY)")
+			.join("LEFT JOIN manga ON favourites.manga_id = manga.manga_id")
 			.where("deleted_at = 0")
 			.let { if (search.isEmpty()) it else it.where(searchCondition(search)) }
 			.where(
@@ -129,7 +128,7 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 		@Language("RoomSql")
 		val query = SimpleSQLiteQuery(
 			"SELECT manga.cover_url AS url, manga.source AS source FROM favourites " +
-				"INNER JOIN manga ON favourites.manga_id = manga.manga_id AND manga.manga_id IN ($CLEAN_VISIBLE_ID_QUERY) " +
+				"LEFT JOIN manga ON favourites.manga_id = manga.manga_id " +
 				"WHERE favourites.category_id = ? AND deleted_at = 0 ORDER BY $orderBy",
 			arrayOf<Any>(categoryId),
 		)
@@ -142,7 +141,7 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 		@Language("RoomSql")
 		val query = SimpleSQLiteQuery(
 			"SELECT manga.cover_url AS url, manga.source AS source FROM favourites " +
-				"INNER JOIN manga ON favourites.manga_id = manga.manga_id AND manga.manga_id IN ($CLEAN_VISIBLE_ID_QUERY) " +
+				"LEFT JOIN manga ON favourites.manga_id = manga.manga_id " +
 				"WHERE deleted_at = 0 AND " +
 				"(SELECT show_in_lib FROM favourite_categories WHERE favourite_categories.category_id = favourites.category_id) = 1 " +
 				"GROUP BY manga.manga_id ORDER BY $orderBy LIMIT ?",
@@ -151,7 +150,7 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 		return findCoversImpl(query)
 	}
 
-	@Query("SELECT COUNT(DISTINCT manga_id) FROM favourites WHERE manga_id IN ($CLEAN_VISIBLE_ID_QUERY) AND deleted_at = 0")
+	@Query("SELECT COUNT(DISTINCT manga_id) FROM favourites WHERE deleted_at = 0")
 	abstract fun observeMangaCount(): Flow<Int>
 
 	@Query("SELECT * FROM favourites WHERE manga_id = :mangaId AND deleted_at = 0")
@@ -169,17 +168,17 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 	@Query("SELECT COUNT(category_id) FROM favourites WHERE manga_id = :mangaId AND deleted_at = 0")
 	abstract suspend fun findCategoriesCount(mangaId: Long): Int
 
-	@Query("SELECT manga.source AS count FROM favourites INNER JOIN manga ON manga.manga_id = favourites.manga_id AND manga.manga_id IN ($CLEAN_VISIBLE_ID_QUERY) GROUP BY manga.source ORDER BY COUNT(manga.source) DESC LIMIT :limit")
+	@Query("SELECT manga.source AS count FROM favourites LEFT JOIN manga ON manga.manga_id = favourites.manga_id GROUP BY manga.source ORDER BY COUNT(manga.source) DESC LIMIT :limit")
 	abstract suspend fun findPopularSources(limit: Int): List<String>
 
-	@Query("SELECT manga.source AS count FROM favourites INNER JOIN manga ON manga.manga_id = favourites.manga_id AND manga.manga_id IN ($CLEAN_VISIBLE_ID_QUERY) WHERE favourites.category_id = :categoryId GROUP BY manga.source ORDER BY COUNT(manga.source) DESC LIMIT :limit")
+	@Query("SELECT manga.source AS count FROM favourites LEFT JOIN manga ON manga.manga_id = favourites.manga_id WHERE favourites.category_id = :categoryId GROUP BY manga.source ORDER BY COUNT(manga.source) DESC LIMIT :limit")
 	abstract suspend fun findPopularSources(categoryId: Long, limit: Int): List<String>
 
 	@Query(
 		"""SELECT tags.title FROM tags
 		INNER JOIN manga_tags ON tags.tag_id = manga_tags.tag_id
 		INNER JOIN favourites ON favourites.manga_id = manga_tags.manga_id
-		WHERE favourites.deleted_at = 0 AND favourites.manga_id IN ($CLEAN_VISIBLE_ID_QUERY)
+		WHERE favourites.deleted_at = 0
 		GROUP BY tags.title
 		ORDER BY COUNT(DISTINCT manga_tags.manga_id) DESC
 		LIMIT :limit""",
@@ -190,7 +189,7 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 		"""SELECT tags.title FROM tags
 		INNER JOIN manga_tags ON tags.tag_id = manga_tags.tag_id
 		INNER JOIN favourites ON favourites.manga_id = manga_tags.manga_id
-		WHERE favourites.category_id = :categoryId AND favourites.deleted_at = 0 AND favourites.manga_id IN ($CLEAN_VISIBLE_ID_QUERY)
+		WHERE favourites.category_id = :categoryId AND favourites.deleted_at = 0
 		GROUP BY tags.title
 		ORDER BY COUNT(DISTINCT manga_tags.manga_id) DESC
 		LIMIT :limit""",

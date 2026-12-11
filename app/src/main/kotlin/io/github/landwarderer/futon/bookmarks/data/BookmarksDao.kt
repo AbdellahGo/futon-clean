@@ -1,6 +1,5 @@
 package io.github.landwarderer.futon.bookmarks.data
 
-import io.github.landwarderer.futon.core.content.CLEAN_VISIBLE_ID_QUERY
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
@@ -21,7 +20,7 @@ abstract class BookmarksDao {
 
 	@Transaction
 	@Query(
-		"SELECT * FROM manga JOIN bookmarks ON bookmarks.manga_id = manga.manga_id WHERE manga.manga_id IN ($CLEAN_VISIBLE_ID_QUERY) ORDER BY percent LIMIT :limit OFFSET :offset",
+		"SELECT * FROM manga JOIN bookmarks ON bookmarks.manga_id = manga.manga_id ORDER BY percent LIMIT :limit OFFSET :offset",
 	)
 	abstract suspend fun findAll(offset: Int, limit: Int): Map<MangaWithTags, List<BookmarkEntity>>
 
@@ -33,13 +32,9 @@ abstract class BookmarksDao {
 
 	@Transaction
 	@Query(
-		"SELECT * FROM manga JOIN bookmarks ON bookmarks.manga_id = manga.manga_id WHERE manga.manga_id IN ($CLEAN_VISIBLE_ID_QUERY) ORDER BY percent",
+		"SELECT * FROM manga JOIN bookmarks ON bookmarks.manga_id = manga.manga_id ORDER BY percent",
 	)
 	abstract fun observe(): Flow<Map<MangaWithTags, List<BookmarkEntity>>>
-
-	@Transaction
-	@Query("SELECT * FROM manga JOIN bookmarks ON bookmarks.manga_id = manga.manga_id ORDER BY percent LIMIT :limit OFFSET :offset")
-	protected abstract suspend fun findAllForBackup(offset: Int, limit: Int): Map<MangaWithTags, List<BookmarkEntity>>
 
 	@Insert
 	abstract suspend fun insert(entity: BookmarkEntity)
@@ -63,7 +58,7 @@ abstract class BookmarksDao {
 		val window = 4
 		var offset = 0
 		while (currentCoroutineContext().isActive) {
-			val list = findAllForBackup(offset, window)
+			val list = findAll(offset, window)
 			if (list.isEmpty()) {
 				break
 			}

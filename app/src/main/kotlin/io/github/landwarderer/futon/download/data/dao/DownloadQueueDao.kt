@@ -1,6 +1,5 @@
 package io.github.landwarderer.futon.download.data.dao
 
-import io.github.landwarderer.futon.core.content.CLEAN_VISIBLE_ID_QUERY
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -13,10 +12,10 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface DownloadQueueDao {
 
-    @Query("SELECT * FROM download_queue WHERE manga_id IN ($CLEAN_VISIBLE_ID_QUERY) ORDER BY priority ASC")
+    @Query("SELECT * FROM download_queue ORDER BY priority ASC")
     fun observeAll(): Flow<List<DownloadQueueEntity>>
 
-    @Query("SELECT * FROM download_queue WHERE manga_id IN ($CLEAN_VISIBLE_ID_QUERY) ORDER BY priority ASC")
+    @Query("SELECT * FROM download_queue ORDER BY priority ASC")
     suspend fun getAll(): List<DownloadQueueEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

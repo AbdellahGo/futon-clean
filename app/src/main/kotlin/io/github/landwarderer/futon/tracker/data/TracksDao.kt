@@ -7,7 +7,6 @@ import androidx.room.Transaction
 import androidx.room.Upsert
 import androidx.sqlite.db.SupportSQLiteQuery
 import kotlinx.coroutines.flow.Flow
-import io.github.landwarderer.futon.core.content.CLEAN_VISIBLE_ID_QUERY
 import io.github.landwarderer.futon.core.db.MangaQueryBuilder
 import io.github.landwarderer.futon.list.domain.ListFilterOption
 
@@ -22,7 +21,7 @@ abstract class TracksDao : MangaQueryBuilder.ConditionCallback {
 	@Query(
 		"""
 		SELECT * FROM tracks
-		WHERE tracks.manga_id IN ($CLEAN_VISIBLE_ID_QUERY) AND (last_check_time = 0
+		WHERE last_check_time = 0
 			OR last_check_time <= :staleCheckTime
 			OR last_chapter_date = 0
 			OR last_chapter_date >= :minActivityTime
@@ -38,7 +37,6 @@ abstract class TracksDao : MangaQueryBuilder.ConditionCallback {
 					AND favourites.deleted_at = 0
 					AND favourites.created_at >= :minActivityTime
 			)
-		)
 		ORDER BY last_check_time ASC
 		LIMIT :limit OFFSET :offset
 		""",
@@ -50,7 +48,7 @@ abstract class TracksDao : MangaQueryBuilder.ConditionCallback {
 	@Query(
 		"""
 		SELECT tracks.* FROM tracks
-		INNER JOIN manga ON manga.manga_id = tracks.manga_id AND manga.manga_id IN ($CLEAN_VISIBLE_ID_QUERY)
+		INNER JOIN manga ON manga.manga_id = tracks.manga_id
 		WHERE manga.source = :source AND tracks.last_result = ${TrackEntity.RESULT_CAPTCHA}
 		ORDER BY tracks.last_check_time ASC
 		""",
@@ -58,7 +56,7 @@ abstract class TracksDao : MangaQueryBuilder.ConditionCallback {
 	abstract suspend fun findCaptchaBlocked(source: String): List<TrackWithManga>
 
 	@Transaction
-	@Query("SELECT * FROM tracks WHERE manga_id IN ($CLEAN_VISIBLE_ID_QUERY) ORDER BY last_check_time DESC")
+	@Query("SELECT * FROM tracks ORDER BY last_check_time DESC")
 	abstract fun observeAll(): Flow<List<TrackWithManga>>
 
 	@Query("SELECT manga_id FROM tracks")
@@ -73,14 +71,14 @@ abstract class TracksDao : MangaQueryBuilder.ConditionCallback {
 	@Query("SELECT COUNT(*) FROM tracks")
 	abstract suspend fun getTracksCount(): Int
 
-	@Query("SELECT COUNT(*) FROM tracks WHERE manga_id IN ($CLEAN_VISIBLE_ID_QUERY) AND chapters_new > 0")
+	@Query("SELECT COUNT(*) FROM tracks WHERE chapters_new > 0")
 	abstract fun observeUpdateMangaCount(): Flow<Int>
 
 	@Query("SELECT IFNULL(chapters_new, 0) FROM tracks WHERE manga_id = :mangaId")
 	abstract fun observeNewChapters(mangaId: Long): Flow<Int>
 
 	@Transaction
-	@Query("SELECT * FROM tracks WHERE manga_id IN ($CLEAN_VISIBLE_ID_QUERY) AND chapters_new > 0 ORDER BY last_chapter_date DESC")
+	@Query("SELECT * FROM tracks WHERE chapters_new > 0 ORDER BY last_chapter_date DESC")
 	abstract fun observeUpdatedManga(): Flow<List<MangaWithTrack>>
 
 	fun observeUpdatedManga(
@@ -88,7 +86,6 @@ abstract class TracksDao : MangaQueryBuilder.ConditionCallback {
 		filterOptions: Set<ListFilterOption>,
 	): Flow<List<MangaWithTrack>> = observeMangaImpl(
 		MangaQueryBuilder("tracks", this)
-			.where("tracks.manga_id IN ($CLEAN_VISIBLE_ID_QUERY)")
 			.where("chapters_new > 0")
 			.filters(filterOptions)
 			.limit(limit)

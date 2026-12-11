@@ -25,4 +25,6 @@ data class ExternalExtensionRepoEntity(
     val lastSuccessAt: Long,
     val lastError: String?,
     val version: String? = null,
+    val indexUrl: String? = null,
+    val localIndex: String? = null,
 )

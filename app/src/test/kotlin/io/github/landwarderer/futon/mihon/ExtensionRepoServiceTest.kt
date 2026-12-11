@@ -274,6 +274,14 @@ class ExtensionRepoServiceTest {
     }
 
     @Test
+    fun customJsonIndexKeepsItsPathAndRepositoryDirectory() {
+        val service = ExtensionRepoService(OkHttpClient(), json, appSettings)
+        val index = "https://example.invalid/extensions/catalogue.json?channel=test"
+        assertEquals(index, service.normalizeIndexUrl(index))
+        assertEquals("https://example.invalid/extensions", service.baseUrlFromIndexUrl(index))
+    }
+
+    @Test
     fun testNormalizeIndexUrl() {
         val service = ExtensionRepoService(OkHttpClient(), json, appSettings)
 

@@ -200,12 +200,14 @@ class AppSettings internal constructor(
 		get() = prefs.getEnumValue(KEY_LIST_MODE_FAVORITES, listMode)
 		set(value) = prefs.edit { putEnumValue(KEY_LIST_MODE_FAVORITES, value) }
 
-	val isNsfwContentDisabled: Boolean
-		get() = true
+	var isNsfwContentDisabled: Boolean
+		get() = prefs.getBoolean(KEY_DISABLE_NSFW, true)
+		
+		set(value) = prefs.edit { putBoolean(KEY_DISABLE_NSFW, value) }
 
 	var appLocales: LocaleListCompat
 		get() {
-			val raw = prefs.getString(KEY_APP_LOCALE, "fr")
+			val raw = prefs.getString(KEY_APP_LOCALE, null)
 			return LocaleListCompat.forLanguageTags(raw)
 		}
 		set(value) {

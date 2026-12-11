@@ -1,7 +1,5 @@
 package io.github.landwarderer.futon.novel.data
 
-import io.github.landwarderer.futon.core.content.CleanContent
-import io.github.landwarderer.futon.core.content.RejectedContentException
 import io.github.landwarderer.futon.core.model.LocalNovelSource
 import io.github.landwarderer.futon.core.parser.MangaRepository
 import kotlinx.coroutines.Dispatchers
@@ -39,7 +37,6 @@ class LocalNovelRepository @Inject constructor(
 	)
 
 	override suspend fun getList(offset: Int, order: SortOrder?, filter: MangaListFilter?): List<Manga> = withContext(Dispatchers.IO) {
-		if (!CleanContent.allowsSource(source)) return@withContext emptyList()
 		val all = novelStorageManager.getAllNovels()
 		val query = filter?.query
 		val filtered = if (!query.isNullOrBlank()) {
@@ -50,10 +47,9 @@ class LocalNovelRepository @Inject constructor(
 		filtered.drop(offset)
 	}
 
-	override suspend fun getDetails(manga: Manga): Manga = CleanContent.requireAllowed(manga)
+	override suspend fun getDetails(manga: Manga): Manga = manga
 
 	override suspend fun getPages(chapter: MangaChapter): List<MangaPage> {
-		if (!CleanContent.allowsSource(source)) throw RejectedContentException()
 		return listOf(
 			MangaPage(
 				id = chapter.id,

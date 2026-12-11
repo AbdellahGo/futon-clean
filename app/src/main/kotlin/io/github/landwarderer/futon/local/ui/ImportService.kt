@@ -1,9 +1,5 @@
 package io.github.landwarderer.futon.local.ui
 
-import io.github.landwarderer.futon.core.content.CleanContent
-import io.github.landwarderer.futon.core.content.RejectedContentException
-import io.github.landwarderer.futon.core.model.LocalMangaSource
-
 import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.PendingIntent
@@ -59,8 +55,7 @@ class ImportService : CoroutineIntentService() {
 		startForeground(this)
 		powerManager.withPartialWakeLock(TAG) {
 			val result = runCatchingCancellable {
-				if (!CleanContent.allowsSource(LocalMangaSource)) throw RejectedContentException()
-				CleanContent.requireAllowed(importer.import(uri).manga)
+				importer.import(uri).manga
 			}
 			if (applicationContext.checkNotificationPermission(CHANNEL_ID)) {
 				val notification = buildNotification(startId, result)

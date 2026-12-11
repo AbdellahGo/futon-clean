@@ -5,8 +5,6 @@ import androidx.preference.Preference
 import leakcanary.LeakCanary
 import io.github.landwarderer.futon.FutonApp
 import io.github.landwarderer.futon.R
-import io.github.landwarderer.futon.core.model.TestMangaSource
-import io.github.landwarderer.futon.core.nav.router
 import io.github.landwarderer.futon.core.ui.BasePreferenceFragment
 import io.github.landwarderer.futon.settings.utils.SplitSwitchPreference
 import org.koitharu.workinspector.WorkInspector
@@ -37,11 +35,6 @@ class DebugSettingsFragment : BasePreferenceFragment(R.string.debug), Preference
 			true
 		}
 
-		KEY_TEST_PARSER -> {
-			router.openList(TestMangaSource, null, null)
-			true
-		}
-
 		else -> super.onPreferenceTreeClick(preference)
 	}
 
@@ -67,6 +60,5 @@ class DebugSettingsFragment : BasePreferenceFragment(R.string.debug), Preference
 
 		const val KEY_LEAK_CANARY = "leak_canary"
 		const val KEY_WORK_INSPECTOR = "work_inspector"
-		const val KEY_TEST_PARSER = "test_parser"
 	}
 }

@@ -1,6 +1,5 @@
 package io.github.landwarderer.futon.core.db.dao
 
-import io.github.landwarderer.futon.core.content.CLEAN_VISIBLE_ID_QUERY
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
@@ -18,36 +17,36 @@ import io.github.landwarderer.futon.core.db.entity.TagEntity
 abstract class MangaDao {
 
 	@Transaction
-	@Query("SELECT * FROM manga WHERE manga_id IN ($CLEAN_VISIBLE_ID_QUERY) AND manga_id = :id")
+	@Query("SELECT * FROM manga WHERE manga_id = :id")
 	abstract suspend fun find(id: Long): MangaWithTags?
 
-	@Query("SELECT EXISTS(SELECT * FROM manga WHERE manga_id IN ($CLEAN_VISIBLE_ID_QUERY) AND manga_id = :id)")
+	@Query("SELECT EXISTS(SELECT * FROM manga WHERE manga_id = :id)")
 	abstract suspend operator fun contains(id: Long): Boolean
 
 	@Transaction
-	@Query("SELECT * FROM manga WHERE manga_id IN ($CLEAN_VISIBLE_ID_QUERY) AND public_url = :publicUrl")
+	@Query("SELECT * FROM manga WHERE public_url = :publicUrl")
 	abstract suspend fun findByPublicUrl(publicUrl: String): MangaWithTags?
 
 	@Transaction
-	@Query("SELECT * FROM manga WHERE manga_id IN ($CLEAN_VISIBLE_ID_QUERY) AND source = :source")
+	@Query("SELECT * FROM manga WHERE source = :source")
 	abstract suspend fun findAllBySource(source: String): List<MangaWithTags>
 
 	@Transaction
-	@Query("SELECT * FROM manga WHERE manga_id IN ($CLEAN_VISIBLE_ID_QUERY) AND source = :source AND manga_id IN (SELECT manga_id FROM favourites WHERE deleted_at = 0 UNION SELECT manga_id FROM history WHERE deleted_at = 0)")
+	@Query("SELECT * FROM manga WHERE source = :source AND manga_id IN (SELECT manga_id FROM favourites WHERE deleted_at = 0 UNION SELECT manga_id FROM history WHERE deleted_at = 0)")
 	abstract suspend fun findLibraryBySource(source: String): List<MangaWithTags>
 
-	@Query("SELECT author FROM manga WHERE manga_id IN ($CLEAN_VISIBLE_ID_QUERY) AND author LIKE :query GROUP BY author ORDER BY COUNT(author) DESC LIMIT :limit")
+	@Query("SELECT author FROM manga WHERE author LIKE :query GROUP BY author ORDER BY COUNT(author) DESC LIMIT :limit")
 	abstract suspend fun findAuthors(query: String, limit: Int): List<String>
 
-    @Query("SELECT author FROM manga WHERE manga_id IN ($CLEAN_VISIBLE_ID_QUERY) AND manga.source = :source AND author IS NOT NULL AND author != '' GROUP BY author ORDER BY COUNT(author) DESC LIMIT :limit")
+    @Query("SELECT author FROM manga WHERE manga.source = :source AND author IS NOT NULL AND author != '' GROUP BY author ORDER BY COUNT(author) DESC LIMIT :limit")
     abstract suspend fun findAuthorsBySource(source: String, limit: Int): List<String>
 
 	@Transaction
-	@Query("SELECT * FROM manga WHERE manga_id IN ($CLEAN_VISIBLE_ID_QUERY) AND (title LIKE :query OR alt_title LIKE :query) AND manga_id IN (SELECT manga_id FROM favourites UNION SELECT manga_id FROM history) LIMIT :limit")
+	@Query("SELECT * FROM manga WHERE (title LIKE :query OR alt_title LIKE :query) AND manga_id IN (SELECT manga_id FROM favourites UNION SELECT manga_id FROM history) LIMIT :limit")
 	abstract suspend fun searchByTitle(query: String, limit: Int): List<MangaWithTags>
 
 	@Transaction
-	@Query("SELECT * FROM manga WHERE manga_id IN ($CLEAN_VISIBLE_ID_QUERY) AND (title LIKE :query OR alt_title LIKE :query) AND source = :source AND manga_id IN (SELECT manga_id FROM favourites UNION SELECT manga_id FROM history) LIMIT :limit")
+	@Query("SELECT * FROM manga WHERE (title LIKE :query OR alt_title LIKE :query) AND source = :source AND manga_id IN (SELECT manga_id FROM favourites UNION SELECT manga_id FROM history) LIMIT :limit")
 	abstract suspend fun searchByTitle(query: String, source: String, limit: Int): List<MangaWithTags>
 
 	@Upsert
@@ -68,8 +67,7 @@ abstract class MangaDao {
 
 	@Query(
 		"""
-		DELETE FROM manga WHERE manga_id IN ($CLEAN_VISIBLE_ID_QUERY)
-			AND NOT EXISTS(SELECT * FROM history WHERE history.manga_id == manga.manga_id)
+		DELETE FROM manga WHERE NOT EXISTS(SELECT * FROM history WHERE history.manga_id == manga.manga_id) 
 			AND NOT EXISTS(SELECT * FROM favourites WHERE favourites.manga_id == manga.manga_id)
 			AND NOT EXISTS(SELECT * FROM bookmarks WHERE bookmarks.manga_id == manga.manga_id)
 			AND NOT EXISTS(SELECT * FROM suggestions WHERE suggestions.manga_id == manga.manga_id)

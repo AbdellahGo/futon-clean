@@ -1,7 +1,11 @@
 package io.github.landwarderer.futon.settings.sources.extension
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.text.InputType
+import android.widget.EditText
+import androidx.activity.result.contract.ActivityResultContracts
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
@@ -26,6 +30,9 @@ import io.github.landwarderer.futon.mihon.extensions.repo.ExternalExtensionRepo
 class ExtensionDownloaderActivity : BaseActivity<ActivityExtensionDownloaderBinding>() {
 
     private val viewModel by viewModels<ExtensionDownloaderViewModel>()
+    private val openRepoFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) showImportRepoDialog(uri)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -86,6 +93,30 @@ class ExtensionDownloaderActivity : BaseActivity<ActivityExtensionDownloaderBind
         }
     }
 
+    private fun showImportRepoDialog(uri: Uri) {
+        val url = EditText(this).apply {
+            hint = getString(R.string.extension_repo_origin_hint)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            setSingleLine()
+        }
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.extension_repo_import)
+            .setMessage(R.string.extension_repo_import_message)
+            .setView(url)
+            .setPositiveButton(R.string.add, null)
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+        dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+            val value = url.text.toString().trim()
+            if (value.isEmpty()) {
+                url.error = getString(R.string.invalid_repo_url)
+            } else {
+                viewModel.addRepo(value, uri)
+                dialog.dismiss()
+            }
+        }
+    }
+
     private fun showDeleteRepoDialog(repo: ExternalExtensionRepo) {
         MaterialAlertDialogBuilder(this)
             .setMessage(getString(R.string.extension_repo_remove_confirm, repo.displayName))
@@ -117,7 +148,11 @@ class ExtensionDownloaderActivity : BaseActivity<ActivityExtensionDownloaderBind
             searchView.queryHint = searchMenuItem.title
         }
 
-        override fun onMenuItemSelected(menuItem: MenuItem): Boolean = false
+        override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
+            if (menuItem.itemId != R.id.action_import_extension_repo) return false
+            openRepoFile.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+            return true
+        }
 
         override fun onMenuItemActionExpand(item: MenuItem): Boolean {
             return true

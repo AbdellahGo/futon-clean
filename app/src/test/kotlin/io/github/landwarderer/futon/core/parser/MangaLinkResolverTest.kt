@@ -1,23 +1,24 @@
 package io.github.landwarderer.futon.core.parser
 
 import android.net.Uri
-import io.github.landwarderer.futon.core.content.RejectedContentException
-import io.github.landwarderer.futon.core.model.UnknownMangaSource
 import kotlinx.coroutines.test.runTest
 import okhttp3.CookieJar
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Response
+import org.junit.Assert.assertSame
 import org.junit.Test
 import org.koitharu.kotatsu.parsers.MangaLoaderContext
 import org.koitharu.kotatsu.parsers.MangaParser
 import org.koitharu.kotatsu.parsers.ParsersBundle
 import org.koitharu.kotatsu.parsers.bitmap.Bitmap
 import org.koitharu.kotatsu.parsers.config.MangaSourceConfig
+import org.koitharu.kotatsu.parsers.exception.NotFoundException
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 import org.mockito.Mockito
+import io.github.landwarderer.futon.core.model.UnknownMangaSource
 
 class MangaLinkResolverTest {
 
@@ -58,8 +59,8 @@ class MangaLinkResolverTest {
 		return uri
 	}
 
-	@Test(expected = RejectedContentException::class)
-	fun parserBundleResultCannotBypassThePolicy() = runTest {
+	@Test
+	fun resolveDelegatesExternalUrlToParsersBundleWhenNotInDatabase() = runTest {
 		val url = "https://example.com/manga/123"
 		val expected = dummyManga(url)
 		val bundle = object : ParsersBundle {
@@ -82,11 +83,13 @@ class MangaLinkResolverTest {
 			context = FakeLoaderContext(bundle),
 		)
 
-		resolver.resolve(mockUri(url))
+		val actual = resolver.resolve(mockUri(url))
+
+		assertSame(expected, actual)
 	}
 
-	@Test(expected = RejectedContentException::class)
-	fun rejectsUnsupportedExternalLinkScheme() = runTest {
+	@Test(expected = NotFoundException::class)
+	fun resolveThrowsNotFoundForInvalidExternalUrl() = runTest {
 		val badUrl = "custom://not-http/123"
 		val bundle = Mockito.mock(ParsersBundle::class.java)
 		val dataRepository = Mockito.mock(MangaDataRepository::class.java)

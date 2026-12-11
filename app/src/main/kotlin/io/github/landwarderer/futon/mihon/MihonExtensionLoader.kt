@@ -7,7 +7,6 @@ import androidx.core.content.pm.PackageInfoCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.SourceFactory
-import io.github.landwarderer.futon.core.content.CleanContent
 import io.github.landwarderer.futon.mihon.compat.MihonInjektBridge
 import io.github.landwarderer.futon.mihon.extensions.runtime.ExternalExtensionLoaderSupport
 import io.github.landwarderer.futon.mihon.extensions.runtime.ExternalExtensionMetadataSupport
@@ -71,9 +70,7 @@ class MihonExtensionLoader @Inject constructor(
                 val pkgName = pkg.packageName
                 
                 // First filter by name to avoid refreshing all apps
-                if (!CleanContent.allowsExternalPackage(pkgName) ||
-                    !ExternalExtensionLoaderSupport.looksLikeMihonPackage(pkgName)
-                ) {
+                if (!ExternalExtensionLoaderSupport.looksLikeMihonPackage(pkgName)) {
                     return@filter false
                 }
                 
@@ -117,7 +114,6 @@ class MihonExtensionLoader @Inject constructor(
      * Load a single Mihon extension by package name.
      */
     suspend fun loadExtension(context: Context, packageName: String): MihonLoadResult? = withContext(Dispatchers.IO) {
-        if (!CleanContent.allowsExternalPackage(packageName)) return@withContext null
         injektBridge.get().initialize()
         
         val pkgManager = context.packageManager
@@ -139,7 +135,7 @@ class MihonExtensionLoader @Inject constructor(
         val installedPkgs = ExternalExtensionLoaderSupport.getInstalledPackages(pkgManager)
         
         return installedPkgs
-            .filter { CleanContent.allowsExternalPackage(it.packageName) }
+            .filter { ExternalExtensionLoaderSupport.looksLikeMihonPackage(it.packageName) }
             .map { ExternalExtensionLoaderSupport.refreshPackageInfoIfNeeded(pkgManager, it) }
             .filter { isPackageAnExtension(it) }
             .mapNotNull { extractExtensionInfo(it) }

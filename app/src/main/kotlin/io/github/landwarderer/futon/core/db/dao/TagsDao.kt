@@ -3,18 +3,17 @@ package io.github.landwarderer.futon.core.db.dao
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Upsert
-import io.github.landwarderer.futon.core.content.CLEAN_VISIBLE_ID_QUERY
 import io.github.landwarderer.futon.core.db.entity.TagEntity
 
 @Dao
 abstract class TagsDao {
 
-	@Query("SELECT * FROM tags WHERE source = :source AND tag_id IN (SELECT tag_id FROM manga_tags WHERE manga_id IN ($CLEAN_VISIBLE_ID_QUERY))")
+	@Query("SELECT * FROM tags WHERE source = :source")
 	abstract suspend fun findTags(source: String): List<TagEntity>
 
 	@Query(
 		"""SELECT tags.* FROM tags
-		INNER JOIN manga_tags ON tags.tag_id = manga_tags.tag_id AND manga_tags.manga_id IN ($CLEAN_VISIBLE_ID_QUERY)
+		LEFT JOIN manga_tags ON tags.tag_id = manga_tags.tag_id
 		WHERE manga_tags.manga_id IN (SELECT manga_id FROM history UNION SELECT manga_id FROM favourites)
 		GROUP BY tags.title 
 		ORDER BY COUNT(manga_id) DESC 
@@ -24,7 +23,7 @@ abstract class TagsDao {
 
 	@Query(
 		"""SELECT tags.* FROM tags
-		INNER JOIN manga_tags ON tags.tag_id = manga_tags.tag_id AND manga_tags.manga_id IN ($CLEAN_VISIBLE_ID_QUERY)
+		LEFT JOIN manga_tags ON tags.tag_id = manga_tags.tag_id 
 		WHERE tags.source = :source  
 		GROUP BY tags.title
 		ORDER BY COUNT(manga_id) DESC 
@@ -34,7 +33,7 @@ abstract class TagsDao {
 
 	@Query(
 		"""SELECT tags.* FROM tags
-		INNER JOIN manga_tags ON tags.tag_id = manga_tags.tag_id AND manga_tags.manga_id IN ($CLEAN_VISIBLE_ID_QUERY)
+		LEFT JOIN manga_tags ON tags.tag_id = manga_tags.tag_id 
 		WHERE tags.source = :source  
 		GROUP BY tags.title
 		ORDER BY COUNT(manga_id) ASC 
@@ -44,7 +43,7 @@ abstract class TagsDao {
 
 	@Query(
 		"""SELECT tags.* FROM tags
-		INNER JOIN manga_tags ON tags.tag_id = manga_tags.tag_id AND manga_tags.manga_id IN ($CLEAN_VISIBLE_ID_QUERY)
+		LEFT JOIN manga_tags ON tags.tag_id = manga_tags.tag_id 
 		WHERE tags.source = :source AND title LIKE :query 
 		GROUP BY tags.title
 		ORDER BY COUNT(manga_id) DESC 
@@ -54,7 +53,7 @@ abstract class TagsDao {
 
 	@Query(
 		"""SELECT tags.* FROM tags
-		INNER JOIN manga_tags ON tags.tag_id = manga_tags.tag_id AND manga_tags.manga_id IN ($CLEAN_VISIBLE_ID_QUERY)
+		LEFT JOIN manga_tags ON tags.tag_id = manga_tags.tag_id 
 		WHERE title LIKE :query AND manga_tags.manga_id IN (SELECT manga_id FROM history UNION SELECT manga_id FROM favourites)
 		GROUP BY tags.title
 		ORDER BY COUNT(manga_id) DESC 
@@ -62,14 +61,14 @@ abstract class TagsDao {
 	)
 	abstract suspend fun findTags(query: String, limit: Int): List<TagEntity>
 
-	@Query("SELECT * FROM tags WHERE tag_id IN (SELECT tag_id FROM manga_tags WHERE manga_id IN ($CLEAN_VISIBLE_ID_QUERY)) AND title LIKE :query GROUP BY title LIMIT :limit")
+	@Query("SELECT * FROM tags WHERE title LIKE :query GROUP BY title LIMIT :limit")
 	abstract suspend fun searchAllTags(query: String, limit: Int): List<TagEntity>
 
 	@Query(
 		"""
 		SELECT tags.* FROM manga_tags 
 		LEFT JOIN tags ON tags.tag_id = manga_tags.tag_id 
-		WHERE manga_tags.manga_id IN ($CLEAN_VISIBLE_ID_QUERY) AND manga_tags.manga_id IN (SELECT manga_id FROM manga_tags WHERE tag_id = :tagId)
+		WHERE manga_tags.manga_id IN (SELECT manga_id FROM manga_tags WHERE tag_id = :tagId)
 		GROUP BY tags.tag_id 
 		ORDER BY COUNT(manga_id) DESC;
 	""",
@@ -80,7 +79,7 @@ abstract class TagsDao {
 		"""
 		SELECT tags.* FROM manga_tags 
 		LEFT JOIN tags ON tags.tag_id = manga_tags.tag_id 
-		WHERE manga_tags.manga_id IN ($CLEAN_VISIBLE_ID_QUERY) AND manga_tags.manga_id IN (SELECT manga_id FROM manga_tags WHERE tag_id IN (:ids))
+		WHERE manga_tags.manga_id IN (SELECT manga_id FROM manga_tags WHERE tag_id IN (:ids))
 		GROUP BY tags.tag_id 
 		ORDER BY COUNT(manga_id) DESC;
 	""",
@@ -93,12 +92,12 @@ abstract class TagsDao {
 	 */
 	@Query(
 		"""SELECT LOWER(TRIM(tags.title)) AS title, COUNT(DISTINCT manga_tags.manga_id) AS count FROM tags
-		JOIN manga_tags ON tags.tag_id = manga_tags.tag_id AND manga_tags.manga_id IN ($CLEAN_VISIBLE_ID_QUERY)
+		JOIN manga_tags ON tags.tag_id = manga_tags.tag_id
 		GROUP BY LOWER(TRIM(tags.title))""",
 	)
 	abstract suspend fun countMangaPerTag(): List<TagFrequency>
 
-	@Query("SELECT COUNT(DISTINCT manga_id) FROM manga_tags WHERE manga_id IN ($CLEAN_VISIBLE_ID_QUERY)")
+	@Query("SELECT COUNT(DISTINCT manga_id) FROM manga_tags")
 	abstract suspend fun countTaggedManga(): Int
 
 	@Upsert

@@ -32,6 +32,18 @@
         android:persistent="false"
         android:title="@string/sources_catalog" />
 
+    <Preference
+        android:key="extension_downloader"
+        android:persistent="false"
+        android:summary="@string/extensions_manager_summary"
+        android:title="@string/extensions_manager" />
+
+    <SwitchPreferenceCompat
+        android:defaultValue="true"
+        android:key="no_nsfw"
+        android:summary="@string/disable_nsfw_summary"
+        android:title="@string/disable_nsfw" />
+
     <ListPreference
         android:entries="@array/incognito_nsfw_options"
         android:key="incognito_nsfw"

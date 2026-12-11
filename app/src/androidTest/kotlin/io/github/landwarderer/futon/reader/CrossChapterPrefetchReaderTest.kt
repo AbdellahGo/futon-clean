@@ -51,7 +51,7 @@ import kotlin.concurrent.thread
 /** Delay adjacent metadata until the old-page callback has run, then observe real image requests. */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
-@Ignore("Requires a reviewed readable source. CleanContentIntegrationTest covers the denied-cache path.")
+@Ignore("Requires the upstream built-in test parser.")
 class CrossChapterPrefetchReaderTest {
     @get:Rule val hiltRule = HiltAndroidRule(this)
     @Inject lateinit var cache: MemoryContentCache

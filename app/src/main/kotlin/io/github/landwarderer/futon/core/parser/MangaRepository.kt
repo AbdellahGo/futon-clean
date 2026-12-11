@@ -1,10 +1,19 @@
 package io.github.landwarderer.futon.core.parser
 
+import android.content.Context
 import androidx.annotation.AnyThread
 import androidx.collection.ArrayMap
+import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.landwarderer.futon.core.cache.MemoryContentCache
-import io.github.landwarderer.futon.core.content.CleanContent
+import io.github.landwarderer.futon.core.model.LocalMangaSource
 import io.github.landwarderer.futon.core.model.MangaSourceInfo
+import io.github.landwarderer.futon.core.model.UnknownMangaSource
+import io.github.landwarderer.futon.core.parser.external.ExternalMangaRepository
+import io.github.landwarderer.futon.core.parser.external.ExternalMangaSource
+import io.github.landwarderer.futon.local.data.LocalMangaRepository
+import io.github.landwarderer.futon.mihon.MihonExtensionManager
+import io.github.landwarderer.futon.mihon.MihonMangaRepository
+import io.github.landwarderer.futon.mihon.model.MihonMangaSource
 import org.koitharu.kotatsu.parsers.MangaLoaderContext
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaChapter
@@ -48,17 +57,25 @@ interface MangaRepository {
 
 	@Singleton
 	class Factory @Inject constructor(
+		@ApplicationContext private val context: Context,
+		private val localMangaRepository: LocalMangaRepository,
+		private val localNovelRepository: javax.inject.Provider<io.github.landwarderer.futon.novel.data.LocalNovelRepository>,
 		private val loaderContext: MangaLoaderContext,
 		private val contentCache: MemoryContentCache,
 		private val mirrorSwitcher: MirrorSwitcher,
+		private val mihonExtensionManager: MihonExtensionManager,
 	) {
 
 		private val cache = ArrayMap<MangaSource, WeakReference<MangaRepository>>()
 
 		@AnyThread
 		fun create(source: MangaSource): MangaRepository {
-			if (!CleanContent.allowsSource(source)) return EmptyMangaRepository(source)
-			if (source is MangaSourceInfo) return create(source.mangaSource)
+			when (source) {
+				is MangaSourceInfo -> return create(source.mangaSource)
+				LocalMangaSource -> return localMangaRepository
+				io.github.landwarderer.futon.core.model.LocalNovelSource -> return localNovelRepository.get()
+				UnknownMangaSource -> return EmptyMangaRepository(source)
+			}
 			cache[source]?.get()?.let { return it }
 			return synchronized(cache) {
 				cache[source]?.get()?.let { return it }
@@ -79,7 +96,32 @@ interface MangaRepository {
 				mirrorSwitcher = mirrorSwitcher,
 			)
 
-			else -> null
+			is ExternalMangaSource -> if (source.isAvailable(context)) {
+				ExternalMangaRepository(
+					contentResolver = context.contentResolver,
+					source = source,
+					cache = contentCache,
+				)
+			} else {
+				EmptyMangaRepository(source)
+			}
+
+			is MihonMangaSource -> MihonMangaRepository(
+				source = source,
+				cache = contentCache,
+			)
+
+			else -> {
+				if (source.name.startsWith("mihon:") || source.name.startsWith("MIHON_")) {
+					mihonExtensionManager.getMihonMangaSourceByName(source.name)?.let {
+						return MihonMangaRepository(
+							source = it,
+							cache = contentCache,
+						)
+					}
+				}
+				null
+			}
 		}
 	}
 }

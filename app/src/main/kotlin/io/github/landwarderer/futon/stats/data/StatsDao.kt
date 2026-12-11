@@ -7,7 +7,6 @@ import androidx.room.RawQuery
 import androidx.room.Upsert
 import androidx.sqlite.db.SimpleSQLiteQuery
 import androidx.sqlite.db.SupportSQLiteQuery
-import io.github.landwarderer.futon.core.content.CLEAN_VISIBLE_ID_QUERY
 import io.github.landwarderer.futon.core.db.entity.MangaEntity
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
@@ -54,7 +53,6 @@ abstract class StatsDao {
 		favouriteCategories: Set<Long>
 	): Map<MangaEntity, Long> {
 		val conditions = ArrayList<String>()
-		conditions.add("stats.manga_id IN ($CLEAN_VISIBLE_ID_QUERY)")
 		conditions.add("(SELECT deleted_at FROM history WHERE history.manga_id = stats.manga_id) = 0")
 		conditions.add("stats.started_at >= $fromDate")
 		if (favouriteCategories.isNotEmpty()) {
@@ -83,7 +81,6 @@ abstract class StatsDao {
 		favouriteCategories: Set<Long>
 	): Map<String, Long> {
 		val conditions = ArrayList<String>()
-		conditions.add("stats.manga_id IN ($CLEAN_VISIBLE_ID_QUERY)")
 		conditions.add("(SELECT deleted_at FROM history WHERE history.manga_id = stats.manga_id) = 0")
 		conditions.add("stats.started_at >= $fromDate")
 		if (favouriteCategories.isNotEmpty()) {

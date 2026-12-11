@@ -1,7 +1,5 @@
 package io.github.landwarderer.futon.core.parser
 
-import io.github.landwarderer.futon.core.content.CleanContent
-
 import androidx.collection.LongObjectMap
 import androidx.collection.MutableLongObjectMap
 import androidx.core.net.toUri
@@ -117,9 +115,6 @@ class MangaDataRepository @Inject constructor(
 	}
 
 	suspend fun findMangaById(mangaId: Long, withChapters: Boolean): Manga? {
-		CleanContent.findBundledManga(mangaId)?.let { manga ->
-			return if (withChapters) manga else manga.copy(chapters = null)
-		}
 		val chapters = if (withChapters) {
 			db.getChaptersDao().findAll(mangaId).takeUnless { it.isEmpty() }
 		} else {
@@ -142,14 +137,13 @@ class MangaDataRepository @Inject constructor(
 	}
 
 	suspend fun resolveIntent(intent: MangaIntent, withChapters: Boolean): Manga? = when {
-		intent.manga != null -> intent.manga.takeIf(CleanContent::allows)?.withCachedChaptersIfNeeded(withChapters)
+		intent.manga != null -> intent.manga.withCachedChaptersIfNeeded(withChapters)
 		intent.mangaId != 0L -> findMangaById(intent.mangaId, withChapters)
 		intent.uri != null -> resolverProvider.get().resolve(intent.uri).withCachedChaptersIfNeeded(withChapters)
 		else -> null
 	}
 
 	suspend fun storeManga(manga: Manga, replaceExisting: Boolean) {
-		if (!CleanContent.allows(manga)) return
 		if (!replaceExisting && db.getMangaDao().find(manga.id) != null) {
 			return
 		}
@@ -175,7 +169,6 @@ class MangaDataRepository @Inject constructor(
 	}
 
 	suspend fun updateChapters(manga: Manga) {
-		if (!CleanContent.allows(manga)) return
 		val chapters = manga.chapters
 		if (!chapters.isNullOrEmpty() && manga.id in db.getMangaDao()) {
 			db.withTransaction {
@@ -244,9 +237,7 @@ class MangaDataRepository @Inject constructor(
 		emitInitialState = emitInitialState,
 	)
 
-	private suspend fun Manga.withCachedChaptersIfNeeded(flag: Boolean): Manga = if (
-		flag && !isLocal && CleanContent.allowsChapterAccess(source) && chapters.isNullOrEmpty()
-	) {
+	private suspend fun Manga.withCachedChaptersIfNeeded(flag: Boolean): Manga = if (flag && !isLocal && chapters.isNullOrEmpty()) {
 		val cachedChapters = db.getChaptersDao().findAll(id)
 		if (cachedChapters.isEmpty()) {
 			this

@@ -3,7 +3,6 @@ package io.github.landwarderer.futon.search.domain
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
-import io.github.landwarderer.futon.core.content.CleanContent
 import io.github.landwarderer.futon.core.model.isNsfw
 import io.github.landwarderer.futon.core.parser.MangaDataRepository
 import io.github.landwarderer.futon.core.parser.MangaRepository
@@ -28,7 +27,7 @@ class SearchV2Helper @AssistedInject constructor(
 ) {
 
 	suspend operator fun invoke(query: String, kind: SearchKind): SearchResults? {
-		if (!CleanContent.allowsSource(source)) {
+		if (settings.isNsfwContentDisabled && source.isNsfw()) {
 			return null
 		}
 		val repository = mangaRepositoryFactory.create(source)
@@ -38,7 +37,7 @@ class SearchV2Helper @AssistedInject constructor(
 		if (list.isEmpty()) {
 			return null
 		}
-		val result = list.filterTo(ArrayList(), CleanContent::allows)
+		val result = list.toMutableList()
 		result.postFilter(query, kind)
 		result.sortByRelevance(query, kind)
 		return SearchResults(listFilter = listFilter, sortOrder = sortOrder, manga = result)

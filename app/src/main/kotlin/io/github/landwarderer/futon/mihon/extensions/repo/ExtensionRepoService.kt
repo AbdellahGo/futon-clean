@@ -76,7 +76,11 @@ class ExtensionRepoService @Inject constructor(
 		return url.host
 	}
 
-	suspend fun fetchRepoDetails(baseUrl: String, type: ExternalExtensionType): ExternalExtensionRepo {
+	suspend fun fetchRepoDetails(
+		baseUrl: String,
+		type: ExternalExtensionType,
+		indexUrl: String? = null,
+	): ExternalExtensionRepo {
 		if (type == ExternalExtensionType.IREADER || type == ExternalExtensionType.JAR) {
 			val now = System.currentTimeMillis()
 			val derived = deriveRepoName(baseUrl, if (type == ExternalExtensionType.IREADER) "IReader" else "Futon")
@@ -84,10 +88,10 @@ class ExtensionRepoService @Inject constructor(
 			val repoShort = derived
 			var version: String? = null
 			if (type == ExternalExtensionType.JAR) {
-				val indexUrl = applyMirror("$baseUrl/index.min.json")
+				val requestUrl = applyMirror(indexUrl ?: "$baseUrl/index.min.json")
 				runCatching {
 					withTimeout(REPO_DETAILS_TIMEOUT_MS) {
-						val body = httpClient.newCall(GET(indexUrl)).awaitSuccess().use { response ->
+						val body = httpClient.newCall(GET(requestUrl)).awaitSuccess().use { response ->
 							response.body.string()
 						}
 						val dto = json.decodeFromString<List<ExtensionIndexDto>>(body)
@@ -108,6 +112,7 @@ class ExtensionRepoService @Inject constructor(
 				lastSuccessAt = now,
 				lastError = null,
 				version = version,
+				indexUrl = indexUrl,
 			)
 		}
 
@@ -118,20 +123,7 @@ class ExtensionRepoService @Inject constructor(
 			val body = httpClient.newCall(GET(repoJsonUrl)).awaitSuccess().use { response ->
 				response.body.string()
 			}
-			val dto = json.decodeFromString<RepoMetaWrapperDto>(body)
-			val now = System.currentTimeMillis()
-			ExternalExtensionRepo(
-				type = type,
-				baseUrl = baseUrl,
-				name = dto.meta.name,
-				shortName = dto.meta.shortName,
-				website = dto.meta.website,
-				signingKeyFingerprint = dto.meta.signingKeyFingerprint,
-				createdAt = now,
-				updatedAt = now,
-				lastSuccessAt = now,
-				lastError = null,
-			)
+			parseRepoDetails(body, baseUrl, type, indexUrl)
 		}.also { repo ->
 			Log.d(
 				TAG,
@@ -140,11 +132,36 @@ class ExtensionRepoService @Inject constructor(
 		}
 	}
 
+	internal fun parseRepoDetails(
+		body: String,
+		baseUrl: String,
+		type: ExternalExtensionType,
+		indexUrl: String?,
+	): ExternalExtensionRepo {
+		val dto = json.decodeFromString<RepoMetaWrapperDto>(body)
+		val now = System.currentTimeMillis()
+		return ExternalExtensionRepo(
+			type = type,
+			baseUrl = baseUrl,
+			name = dto.meta.name,
+			shortName = dto.meta.shortName,
+			website = dto.meta.website,
+			signingKeyFingerprint = dto.meta.signingKeyFingerprint,
+			createdAt = now,
+			updatedAt = now,
+			lastSuccessAt = now,
+			lastError = null,
+			indexUrl = indexUrl,
+		)
+	}
+
 	suspend fun fetchAvailableExtensions(repo: ExternalExtensionRepo): List<RepoAvailableExtension> {
 		val startedAt = System.currentTimeMillis()
 		Log.d(TAG, "fetchAvailableExtensions:start type=${repo.type} baseUrl=${repo.baseUrl}")
 
-		if (repo.type == ExternalExtensionType.MIHON || repo.type == ExternalExtensionType.ANIYOMI) {
+		if ((repo.type == ExternalExtensionType.MIHON || repo.type == ExternalExtensionType.ANIYOMI) &&
+			(repo.indexUrl == null || repo.indexUrl == "${repo.baseUrl}/index.min.json")
+		) {
 			val pbResult = runCatching {
 				val pbUrl = applyMirror("${repo.baseUrl}/index.pb")
 				Log.d(TAG, "fetchAvailableExtensions:trying index.pb url=$pbUrl")
@@ -183,7 +200,7 @@ class ExtensionRepoService @Inject constructor(
 			}
 		}
 
-		val indexUrl = "${repo.baseUrl}/index.min.json"
+		val indexUrl = repo.indexUrl ?: "${repo.baseUrl}/index.min.json"
 		val requestUrl = applyMirror(indexUrl)
 		Log.d(TAG, "fetchAvailableExtensions:trying json url=$requestUrl")
 		return runCatching {
@@ -191,17 +208,7 @@ class ExtensionRepoService @Inject constructor(
 				val body = httpClient.newCall(GET(requestUrl)).awaitSuccess().use { response ->
 					response.body.string()
 				}
-				if (repo.type == ExternalExtensionType.IREADER) {
-					val dto = json.decodeFromString<List<IReaderExtensionIndexDto>>(body)
-					dto.asSequence()
-						.mapNotNull { item -> item.toAvailableExtension(repo) }
-						.toList()
-				} else {
-					val dto = json.decodeFromString<List<ExtensionIndexDto>>(body)
-					dto.asSequence()
-						.mapNotNull { item -> item.toAvailableExtension(repo) }
-						.toList()
-				}
+				parseAvailableExtensions(body, repo)
 			}
 		}.onSuccess { extensions ->
 			Log.d(
@@ -216,6 +223,13 @@ class ExtensionRepoService @Inject constructor(
 			)
 		}.getOrDefault(emptyList())
 	}
+
+	internal fun parseAvailableExtensions(body: String, repo: ExternalExtensionRepo): List<RepoAvailableExtension> =
+		if (repo.type == ExternalExtensionType.IREADER) {
+			json.decodeFromString<List<IReaderExtensionIndexDto>>(body).mapNotNull { it.toAvailableExtension(repo) }
+		} else {
+			json.decodeFromString<List<ExtensionIndexDto>>(body).mapNotNull { it.toAvailableExtension(repo) }
+		}
 
 	fun normalizeIndexUrl(input: String): String? {
 		val processUrl = input.trim()
@@ -246,22 +260,29 @@ class ExtensionRepoService @Inject constructor(
 		val normalizedSegments = url.pathSegments
 			.filter { it.isNotEmpty() }
 			.toMutableList()
-		if (normalizedSegments.lastOrNull() in listOf("index.min.json", "index.json", "index.pb", "repo.json")) {
+		val lastSegment = normalizedSegments.lastOrNull()
+		val explicitJson = lastSegment?.endsWith(".json", ignoreCase = true) == true && lastSegment != "repo.json"
+		if (lastSegment in listOf("index.pb", "repo.json")) {
 			normalizedSegments[normalizedSegments.lastIndex] = "index.min.json"
-		} else {
+		} else if (!explicitJson) {
 			normalizedSegments += "index.min.json"
 		}
 		val normalizedPath = "/" + normalizedSegments.joinToString("/")
 		return url.newBuilder()
 			.encodedPath(normalizedPath)
 			.fragment(null)
-			.query(null)
+			.apply { if (!explicitJson) query(null) }
 			.build()
 			.toString()
 	}
 
 	fun baseUrlFromIndexUrl(indexUrl: String): String {
-		return indexUrl.removeSuffix("/index.min.json")
+		val url = checkNotNull(indexUrl.toHttpUrlOrNull())
+		return url.newBuilder()
+			.removePathSegment(url.pathSegments.lastIndex)
+			.query(null)
+			.fragment(null)
+			.build().toString().trimEnd('/')
 	}
 
 	private fun ExtensionDto.toAvailableExtension(repo: ExternalExtensionRepo): RepoAvailableExtension? {

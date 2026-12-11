@@ -3,6 +3,11 @@
 	xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto">
 
+    <item
+        android:id="@+id/action_import_extension_repo"
+        android:title="@string/extension_repo_import"
+        app:showAsAction="never" />
+
 	<item
 		android:id="@+id/action_search"
 		android:icon="?actionModeWebSearchDrawable"

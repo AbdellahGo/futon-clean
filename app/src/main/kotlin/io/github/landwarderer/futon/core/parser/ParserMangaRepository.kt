@@ -4,7 +4,6 @@ import kotlinx.coroutines.Dispatchers
 import okhttp3.Interceptor
 import okhttp3.Response
 import io.github.landwarderer.futon.core.cache.MemoryContentCache
-import io.github.landwarderer.futon.core.content.CleanContent
 import io.github.landwarderer.futon.core.exceptions.CloudFlareProtectedException
 import io.github.landwarderer.futon.core.exceptions.InteractiveActionRequiredException
 import io.github.landwarderer.futon.core.exceptions.ProxyConfigException
@@ -67,7 +66,6 @@ class ParserMangaRepository(
 		return withMirrors {
 			parser.getList(offset, order ?: defaultSortOrder, filter ?: MangaListFilter.EMPTY)
 		}
-			.filter(CleanContent::allows)
 	}
 
 	override suspend fun getPagesImpl(

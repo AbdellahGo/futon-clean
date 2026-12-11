@@ -1,6 +1,5 @@
 package io.github.landwarderer.futon.local.domain
 
-import io.github.landwarderer.futon.core.content.CleanContent
 import io.github.landwarderer.futon.core.db.MangaDatabase
 import io.github.landwarderer.futon.core.prefs.AppSettings
 import io.github.landwarderer.futon.local.data.LocalMangaRepository
@@ -27,7 +26,6 @@ class EnforceStorageQuotaUseCase @Inject constructor(
         // Get all downloaded chapters and sort by oldest accessed (approx by history or file time)
         // Here we use file last modified time as a proxy for "oldest"
         val allChapters = localMangaRepository.getRawList()
-            .filter { CleanContent.allows(it.manga) }
             .flatMap { manga ->
                 val dir = localMangaRepository.getOutputDir(manga.manga, null)
                 dir?.listFiles()?.filter { it.isDirectory }?.map { it to manga } ?: emptyList()

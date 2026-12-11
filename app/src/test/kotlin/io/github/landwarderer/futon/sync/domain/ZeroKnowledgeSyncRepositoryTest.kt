@@ -696,8 +696,6 @@ class ZeroKnowledgeSyncRepositoryTest {
 	}
 
 	private class FakeHistoryDao(private val db: FakeDb) : HistoryDao() {
-		override suspend fun findAllForBackup(offset: Int, limit: Int) = findAll(offset, limit)
-
 		override suspend fun findAll(offset: Int, limit: Int): List<HistoryWithManga> =
 			if (offset > 0) emptyList() else db.history.values.filter { it.deletedAt == 0L }.map {
 				HistoryWithManga(it, db.manga[it.mangaId]!!, emptyList())
@@ -853,8 +851,6 @@ class ZeroKnowledgeSyncRepositoryTest {
 	}
 
 	private class FakeBookmarksDao(private val db: FakeDb) : BookmarksDao() {
-		override suspend fun findAllForBackup(offset: Int, limit: Int) = findAll(offset, limit)
-
 		override suspend fun findAll(offset: Int, limit: Int): Map<MangaWithTags, List<BookmarkEntity>> {
 			if (offset > 0) return emptyMap()
 			return db.bookmarks.values.groupBy { db.manga[it.mangaId]!! }

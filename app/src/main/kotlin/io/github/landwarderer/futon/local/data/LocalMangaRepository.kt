@@ -2,8 +2,6 @@ package io.github.landwarderer.futon.local.data
 
 import androidx.core.net.toFile
 import androidx.core.net.toUri
-import io.github.landwarderer.futon.core.content.CleanContent
-import io.github.landwarderer.futon.core.content.RejectedContentException
 import io.github.landwarderer.futon.core.model.LocalMangaSource
 import io.github.landwarderer.futon.core.model.isLocal
 import io.github.landwarderer.futon.core.model.isNsfw
@@ -92,7 +90,7 @@ class LocalMangaRepository @Inject constructor(
 	)
 
 	override suspend fun getList(offset: Int, order: SortOrder?, filter: MangaListFilter?): List<Manga> {
-		if (!CleanContent.allowsSource(source) || offset > 0) {
+		if (offset > 0) {
 			return emptyList()
 		}
 		val list = getRawList()
@@ -130,7 +128,6 @@ class LocalMangaRepository @Inject constructor(
 	}
 
 	override suspend fun getDetails(manga: Manga): Manga = when {
-		!CleanContent.allows(manga) -> throw RejectedContentException()
 		!manga.isLocal -> requireNotNull(findSavedManga(manga, withDetails = true)?.manga) {
 			"Manga is not local or saved"
 		}
@@ -139,7 +136,6 @@ class LocalMangaRepository @Inject constructor(
 	}
 
 	override suspend fun getPages(chapter: MangaChapter): List<MangaPage> {
-		if (!CleanContent.allowsSource(source)) throw RejectedContentException()
 		return LocalMangaParser(chapter.url.toUri()).getPages(chapter)
 	}
 
@@ -171,7 +167,6 @@ class LocalMangaRepository @Inject constructor(
 	}
 
 	suspend fun findSavedManga(remoteManga: Manga, withDetails: Boolean = true): LocalManga? = runCatchingCancellable {
-		if (!CleanContent.allowsSource(source) || !CleanContent.allows(remoteManga)) return@runCatchingCancellable null
 		// very fast path
 		localMangaIndex.get(remoteManga.id, withDetails)?.let { cached ->
 			return@runCatchingCancellable cached

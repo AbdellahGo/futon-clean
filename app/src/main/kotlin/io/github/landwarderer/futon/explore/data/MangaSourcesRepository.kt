@@ -8,7 +8,6 @@ import androidx.core.content.ContextCompat
 import androidx.room.withTransaction
 import io.github.landwarderer.futon.BuildConfig
 import io.github.landwarderer.futon.core.LocalizedAppContext
-import io.github.landwarderer.futon.core.content.CleanContent
 import io.github.landwarderer.futon.core.db.MangaDatabase
 import io.github.landwarderer.futon.core.db.dao.MangaSourcesDao
 import io.github.landwarderer.futon.core.db.entity.MangaSourceEntity
@@ -80,7 +79,7 @@ class MangaSourcesRepository @Inject constructor(
 
 	val allMangaSources: Set<ParserMangaSource>
 		get() = Collections.unmodifiableSet(
-			parsersBundle.sources.filterTo(LinkedHashSet()) { !it.isBroken && CleanContent.allowsSource(it) },
+			parsersBundle.sources.filterNotTo(LinkedHashSet()) { it.isBroken },
 		)
 
 	suspend fun getEnabledSources(): List<MangaSource> {
@@ -116,6 +115,8 @@ class MangaSourcesRepository @Inject constructor(
 			return emptySet()
 		}
 		val result = HashSet<MangaSource>(allMangaSources)
+		result.addAll(NovelParserSource.entries)
+		result.addAll(mihonExtensionManager.getMihonMangaSources())
 		val enabled = dao.findAllEnabledNames()
 		for (name in enabled) {
 			val source = name.toMangaSourceOrNull() ?: continue
@@ -206,7 +207,6 @@ class MangaSourcesRepository @Inject constructor(
 	}
 
 	fun observeIsEnabled(source: MangaSource): Flow<Boolean> {
-		if (!CleanContent.allowsSource(source)) return flowOf(false)
 		return dao.observeIsEnabled(source.name).onStart { assimilateNewSources() }
 	}
 
@@ -404,17 +404,39 @@ class MangaSourcesRepository @Inject constructor(
 		val entities = new.map { x ->
 			MangaSourceEntity(
 				source = x.name,
-				isEnabled = isAllEnabled || (x as? ParserMangaSource)?.locale == "fr",
+				isEnabled = if (x is MihonMangaSource || x is NovelParserSource) true else isAllEnabled,
 				sortKey = ++maxSortKey,
 				addedIn = BuildConfig.VERSION_CODE,
 				lastUsedAt = 0,
-				isPinned = false,
+				isPinned = x is MihonMangaSource,
 				cfState = CloudFlareHelper.PROTECTION_NOT_DETECTED,
 				title = x.getTitle(context),
 			)
 		}
 		dao.insertIfAbsent(entities)
 
+		// Always ensure all NovelParserSource entries are enabled
+		for (novelSource in NovelParserSource.entries) {
+			val existing = dao.findAll().find { it.source == novelSource.name }
+			if (existing == null || !existing.isEnabled) {
+				dao.setEnabled(novelSource.name, true)
+			}
+		}
+
+		// Ensure default MangaParserSource entries are enabled if no manga sources are enabled yet
+		val enabledNames = dao.findAllEnabledNames()
+		val hasEnabledManga = allMangaSources.any { it.name in enabledNames }
+		if (!hasEnabledManga) {
+			val defaultLocales = setOf(java.util.Locale.getDefault().language, "en", "all")
+			val defaultMangaSources = allMangaSources.filter {
+				it.locale in defaultLocales && it.contentType == ContentType.MANGA && !it.isBroken
+			}.take(15)
+			for (s in defaultMangaSources) {
+				dao.setEnabled(s.name, true)
+			}
+		}
+
+		updateMihonTitles()
 		return new.isNotEmpty()
 	}
 
@@ -426,7 +448,7 @@ class MangaSourcesRepository @Inject constructor(
 	}
 
 	suspend fun isSetupRequired(): Boolean {
-		return allMangaSources.isNotEmpty() && settings.sourcesVersion == 0 && getEnabledSources().isEmpty()
+		return settings.sourcesVersion == 0 && dao.findAllEnabledNames().isEmpty()
 	}
 
 	suspend fun setIsPinned(sources: Collection<MangaSource>, isPinned: Boolean): ReversibleHandle {
@@ -437,7 +459,7 @@ class MangaSourcesRepository @Inject constructor(
 	}
 
 	suspend fun trackUsage(source: MangaSource) {
-		if (CleanContent.allowsSource(source) && !settings.isIncognitoModeEnabled(source.isNsfw())) {
+		if (!settings.isIncognitoModeEnabled(source.isNsfw())) {
 			dao.setLastUsed(source.name, System.currentTimeMillis())
 		}
 	}
@@ -457,7 +479,9 @@ class MangaSourcesRepository @Inject constructor(
 	private suspend fun getNewSources(): MutableSet<out MangaSource> {
 		val entities = dao.findAll()
 		val result = HashSet<MangaSource>()
-		result.addAll(allMangaSources)
+		result.addAll(parsersBundle.sources)
+		result.addAll(io.github.landwarderer.futon.novel.data.source.NovelParserSource.entries)
+		result.addAll(mihonExtensionManager.getMihonMangaSources())
 		for (e in entities) {
 			result.remove(e.toMangaSource() ?: continue)
 		}
@@ -511,10 +535,19 @@ class MangaSourcesRepository @Inject constructor(
 			.conflate()
 	}
 
-	fun getExternalSources(): List<MangaSource> = emptyList()
+	fun getExternalSources(): List<MangaSource> {
+		return context.packageManager.queryIntentContentProviders(
+			Intent("app.futon.parser.PROVIDE_MANGA"), 0,
+		).map { resolveInfo ->
+			ExternalMangaSource(
+				packageName = resolveInfo.providerInfo.packageName,
+				authority = resolveInfo.providerInfo.authority,
+			)
+		}
+	}
 
 	fun getMihonSources(): List<MangaSource> {
-		return mihonExtensionManager.getMihonMangaSources().filter(CleanContent::allowsSource)
+		return mihonExtensionManager.getMihonMangaSources()
 	}
 
 	private fun List<MangaSourceEntity>.toSources(
@@ -559,8 +592,23 @@ class MangaSourcesRepository @Inject constructor(
 		isAllSourcesEnabled
 	}
 
-	private fun MangaSourceEntity.toMangaSource(): MangaSource? = source.toMangaSourceOrNull()
+	private fun MangaSourceEntity.toMangaSource(): MangaSource? {
+		if (source.startsWith("mihon:") || source.startsWith("MIHON_")) {
+			return mihonExtensionManager.getMihonMangaSourceByName(source)
+				?: io.github.landwarderer.futon.core.model.MangaSource(source, title)
+		}
+		val parserSource = parsersBundle.findSource(source)
+		if (parserSource != null) return parserSource
+		return io.github.landwarderer.futon.novel.data.source.NovelParserSource.fromName(source)
+	}
 
-	private fun String.toMangaSourceOrNull(): MangaSource? = parsersBundle.findSource(this)
-		?.takeIf(CleanContent::allowsSource)
+	private fun String.toMangaSourceOrNull(): MangaSource? {
+		if (startsWith("mihon:") || startsWith("MIHON_")) {
+			return mihonExtensionManager.getMihonMangaSourceByName(this)
+				?: io.github.landwarderer.futon.core.model.MangaSource(this)
+		}
+		val parserSource = parsersBundle.findSource(this)
+		if (parserSource != null) return parserSource
+		return io.github.landwarderer.futon.novel.data.source.NovelParserSource.fromName(this)
+	}
 }

@@ -16,8 +16,6 @@ import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaChapter
 import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.parsers.util.longHashCode
-import io.github.landwarderer.futon.core.content.CleanContent
-import io.github.landwarderer.futon.core.content.RejectedContentException
 import io.github.landwarderer.futon.core.model.LocalNovelSource
 import io.github.landwarderer.futon.core.model.parcelable.ParcelableManga
 import io.github.landwarderer.futon.core.nav.AppRouter
@@ -44,7 +42,6 @@ class PdfReaderViewModel @Inject constructor(
 ) : BaseViewModel() {
 
 	private val initialManga: Manga? = savedStateHandle.get<ParcelableManga>(AppRouter.KEY_MANGA)?.manga
-		?.takeIf(CleanContent::allows)
 	private val mangaId: Long = savedStateHandle.get<Long>(AppRouter.KEY_ID) ?: initialManga?.id ?: 0L
 	private val dataUri: Uri? = savedStateHandle.get<Uri>(AppRouter.KEY_DATA)
 	private val initialState: ReaderState? = savedStateHandle.get<ReaderState>(ReaderIntent.EXTRA_STATE)
@@ -83,7 +80,6 @@ class PdfReaderViewModel @Inject constructor(
 					_manga.value = current
 				}
 
-				if (current == null || !CleanContent.allows(current)) throw RejectedContentException()
 				val helper = when {
 					current != null -> {
 						val url = current.url

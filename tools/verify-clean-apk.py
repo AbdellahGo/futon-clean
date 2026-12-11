@@ -1,8 +1,6 @@
-"""Verify the shipped source configuration and class definitions inside an APK."""
+"""Verify that the Futon APK has no bundled sources or extensions."""
 
 import argparse
-import hashlib
-import json
 import re
 import struct
 from pathlib import Path
@@ -33,35 +31,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("apk", type=Path)
     args = parser.parse_args()
-    expected = {
-        "schemaVersion": 1,
-        "language": "fr",
-        "builtInSources": ["ONO_FR_CURATED", "PEPPERCARROT_FR"],
-        "externalPackages": [],
-        "externalRepositories": [],
-    }
     with ZipFile(args.apk) as archive:
-        if json.loads(archive.read("assets/sources-allowlist.json")) != expected:
-            raise SystemExit("Unexpected source configuration.")
-        page_root = "assets/clean/peppercarrot/"
-        source_manifest = Path(__file__).resolve().parents[1] / "app/src/main/assets/clean/peppercarrot/pages.json"
-        manifest = json.loads(source_manifest.read_text(encoding="utf-8"))
-        reviewed_names = [
-            f"e{episode:02d}-p{page:02d}.jpg"
-            for episode, pages in enumerate((5, 7, 9), start=1)
-            for page in range(pages)
-        ]
-        if [record["file"] for record in manifest] != reviewed_names:
-            raise SystemExit("Unexpected pages in the review manifest.")
-        expected_assets = [page_root + name for name in [*reviewed_names, "pages.json", "NOTICE.txt"]]
-        if sorted(name for name in archive.namelist() if name.startswith(page_root)) != sorted(expected_assets):
-            raise SystemExit("Unexpected file in the approved native catalogue.")
-        if json.loads(archive.read(page_root + "pages.json")) != manifest:
-            raise SystemExit("Bundled page manifest does not match the reviewed manifest.")
-        for record in manifest:
-            page = archive.read(page_root + record["file"])
-            if len(page) != record["size"] or hashlib.sha256(page).hexdigest() != record["sha256"]:
-                raise SystemExit("Bundled page does not match the approved publisher bytes.")
+        if any(name == "assets/sources-allowlist.json" or name.startswith("assets/clean/")
+               for name in archive.namelist()):
+            raise SystemExit("Unexpected allowlist or bundled catalogue.")
         dex_files = [name for name in archive.namelist() if re.fullmatch(r"classes\d*\.dex", name)]
         if not dex_files:
             raise SystemExit("No application DEX found.")
@@ -71,25 +44,26 @@ def main():
             "Lorg/koitharu/kotatsu/parsers/site/",
             "Lorg/koitharu/kotatsu/parsers/core/ParsersBundleImpl",
             "Lorg/koitharu/kotatsu/parsers/model/MangaParserSource",
+            "Lio/github/landwarderer/futon/core/content/",
+            "Lio/github/landwarderer/futon/core/parser/TestMangaRepository",
         )
         novel_prefix = "Lio/github/landwarderer/futon/novel/data/source/"
         required = {
-            "Lio/github/landwarderer/futon/core/content/OnoCatalogue;",
-            "Lio/github/landwarderer/futon/core/content/ReviewedCatalogueParser;",
-            "Lio/github/landwarderer/futon/core/content/BundledPageFiles;",
-            "Lio/github/landwarderer/futon/core/content/PepperCarrotCatalogue;",
-            "Lio/github/landwarderer/futon/core/content/ContentPolicy;",
+            "Lio/github/landwarderer/futon/core/parser/EmptyParsersBundle;",
+            "Lio/github/landwarderer/futon/mihon/MihonExtensionLoader;",
         }
         for name in dex_files:
             for descriptor in class_descriptors(archive.read(name)):
                 required.discard(descriptor)
                 if descriptor.startswith(forbidden) or (
-                    descriptor.startswith(novel_prefix) and "Repository" in descriptor.removeprefix(novel_prefix)
+                    descriptor.startswith(novel_prefix)
+                    and "Repository" in descriptor.removeprefix(novel_prefix)
+                    and not descriptor.removeprefix(novel_prefix).startswith("BaseNovelRepository")
                 ):
                     raise SystemExit(f"Unapproved parser class in {name}.")
         if required:
-            raise SystemExit("Required Clean catalogue or policy classes missing.")
-    print(f"Verified {len(manifest)} reviewed pages, the Clean allowlist and parser exclusion across {len(dex_files)} DEX files.")
+            raise SystemExit("Required empty registry or extension loader missing.")
+    print(f"Verified the absence of built-in sources and extensions across {len(dex_files)} DEX files.")
 
 
 if __name__ == "__main__":

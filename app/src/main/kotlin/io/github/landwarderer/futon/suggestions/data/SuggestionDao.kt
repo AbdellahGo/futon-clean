@@ -10,7 +10,6 @@ import androidx.room.Transaction
 import androidx.room.Update
 import androidx.sqlite.db.SupportSQLiteQuery
 import kotlinx.coroutines.flow.Flow
-import io.github.landwarderer.futon.core.content.CLEAN_VISIBLE_ID_QUERY
 import io.github.landwarderer.futon.core.db.MangaQueryBuilder
 import io.github.landwarderer.futon.core.db.entity.MangaWithTags
 import io.github.landwarderer.futon.core.db.entity.TagEntity
@@ -20,7 +19,7 @@ import io.github.landwarderer.futon.list.domain.ListFilterOption
 abstract class SuggestionDao : MangaQueryBuilder.ConditionCallback {
 
 	@Transaction
-	@Query("SELECT * FROM suggestions WHERE manga_id IN ($CLEAN_VISIBLE_ID_QUERY) ORDER BY relevance DESC")
+	@Query("SELECT * FROM suggestions ORDER BY relevance DESC")
 	abstract fun observeAll(): Flow<List<SuggestionWithManga>>
 
 	fun observeAll(
@@ -28,7 +27,6 @@ abstract class SuggestionDao : MangaQueryBuilder.ConditionCallback {
 		filterOptions: Collection<ListFilterOption>
 	): Flow<List<SuggestionWithManga>> = observeAllImpl(
 		MangaQueryBuilder("suggestions", this)
-			.where("manga_id IN ($CLEAN_VISIBLE_ID_QUERY)")
 			.filters(filterOptions)
 			.orderBy("relevance DESC")
 			.limit(limit)
@@ -36,7 +34,7 @@ abstract class SuggestionDao : MangaQueryBuilder.ConditionCallback {
 	)
 
 	@Transaction
-	@Query("SELECT manga.* FROM suggestions INNER JOIN manga ON manga.manga_id = suggestions.manga_id AND manga.manga_id IN ($CLEAN_VISIBLE_ID_QUERY) ORDER BY relevance DESC LIMIT :limit")
+	@Query("SELECT manga.* FROM suggestions LEFT JOIN manga ON manga.manga_id = suggestions.manga_id ORDER BY relevance DESC LIMIT :limit")
 	abstract suspend fun getTopManga(limit: Int): List<MangaWithTags>
 
 	@Transaction
@@ -45,16 +43,16 @@ abstract class SuggestionDao : MangaQueryBuilder.ConditionCallback {
 		return getByIds(ids)
 	}
 
-	@Query("SELECT COUNT(*) FROM suggestions WHERE manga_id IN ($CLEAN_VISIBLE_ID_QUERY)")
+	@Query("SELECT COUNT(*) FROM suggestions")
 	abstract suspend fun count(): Int
 
-	@Query("SELECT manga.title FROM suggestions INNER JOIN manga ON suggestions.manga_id = manga.manga_id AND manga.manga_id IN ($CLEAN_VISIBLE_ID_QUERY) WHERE manga.title LIKE :query")
+	@Query("SELECT manga.title FROM suggestions LEFT JOIN manga ON suggestions.manga_id = manga.manga_id WHERE manga.title LIKE :query")
 	abstract suspend fun getTitles(query: String): List<String>
 
-	@Query("SELECT tags.* FROM suggestions LEFT JOIN tags ON (tag_id IN (SELECT tag_id FROM manga_tags WHERE manga_tags.manga_id = suggestions.manga_id)) WHERE suggestions.manga_id IN ($CLEAN_VISIBLE_ID_QUERY) GROUP BY tag_id ORDER BY COUNT(tags.tag_id) DESC LIMIT :limit")
+	@Query("SELECT tags.* FROM suggestions LEFT JOIN tags ON (tag_id IN (SELECT tag_id FROM manga_tags WHERE manga_tags.manga_id = suggestions.manga_id)) GROUP BY tag_id ORDER BY COUNT(tags.tag_id) DESC LIMIT :limit")
 	abstract suspend fun getTopTags(limit: Int): List<TagEntity>
 
-	@Query("SELECT manga.source AS count FROM suggestions INNER JOIN manga ON manga.manga_id = suggestions.manga_id AND manga.manga_id IN ($CLEAN_VISIBLE_ID_QUERY) GROUP BY manga.source ORDER BY COUNT(manga.source) DESC LIMIT :limit")
+	@Query("SELECT manga.source AS count FROM suggestions LEFT JOIN manga ON manga.manga_id = suggestions.manga_id GROUP BY manga.source ORDER BY COUNT(manga.source) DESC LIMIT :limit")
 	abstract suspend fun getTopSources(limit: Int): List<String>
 
 	@Insert(onConflict = OnConflictStrategy.IGNORE)
@@ -73,10 +71,10 @@ abstract class SuggestionDao : MangaQueryBuilder.ConditionCallback {
 		}
 	}
 
-	@Query("SELECT * FROM manga WHERE manga_id IN ($CLEAN_VISIBLE_ID_QUERY) AND manga_id IN (:ids)")
+	@Query("SELECT * FROM manga WHERE manga_id IN (:ids)")
 	protected abstract suspend fun getByIds(ids: LongArray): List<MangaWithTags>
 
-	@Query("SELECT manga_id FROM suggestions WHERE manga_id IN ($CLEAN_VISIBLE_ID_QUERY) ORDER BY RANDOM() LIMIT :limit")
+	@Query("SELECT manga_id FROM suggestions ORDER BY RANDOM() LIMIT :limit")
 	protected abstract suspend fun getRandomIds(limit: Int): LongArray
 
 	@Transaction

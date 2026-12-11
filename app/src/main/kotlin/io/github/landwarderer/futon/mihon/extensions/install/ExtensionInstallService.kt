@@ -10,7 +10,6 @@ import eu.kanade.tachiyomi.network.ProgressListener
 import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.network.newCachelessCallWithProgress
 import io.github.landwarderer.futon.BuildConfig
-import io.github.landwarderer.futon.core.content.CleanContent
 import io.github.landwarderer.futon.core.network.MangaHttpClient
 import io.github.landwarderer.futon.core.prefs.AppSettings
 import io.github.landwarderer.futon.core.prefs.GitHubMirror
@@ -65,11 +64,6 @@ class ExtensionInstallService @Inject constructor(
 	val downloadStates: StateFlow<Map<String, ExtensionInstallDownloadState>> = _downloadStates.asStateFlow()
 
 	suspend fun createInstallIntent(extension: RepoAvailableExtension): Intent? = withContext(Dispatchers.IO) {
-		if (!CleanContent.allowsExternalPackage(extension.pkgName) ||
-			!CleanContent.allowsExternalRepository(extension.repoUrl)
-		) {
-			return@withContext null
-		}
 		val apkUrl = if (extension.apkName.startsWith("http://") || extension.apkName.startsWith("https://")) {
 			applyMirror(extension.apkName)
 		} else {

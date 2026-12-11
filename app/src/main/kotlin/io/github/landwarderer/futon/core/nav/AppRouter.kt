@@ -13,7 +13,6 @@ import androidx.annotation.CheckResult
 import androidx.annotation.UiContext
 import androidx.core.app.ShareCompat
 import androidx.core.content.FileProvider
-import io.github.landwarderer.futon.core.content.CleanContent
 import androidx.core.net.toUri
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.Fragment
@@ -235,21 +234,7 @@ class AppRouter private constructor(
     fun openDirectoriesSettings() = startActivity(MangaDirectoriesActivity::class.java)
 
     fun openBrowser(url: String, source: MangaSource?, title: String?) {
-        if (source != null && CleanContent.isWebsiteOnly(source)) {
-            CleanContent.findApprovedLink(url)?.let(::openOfficialSeries)
-            return
-        }
-        if (source != null && CleanContent.isBundledSource(source)) {
-            val approved = CleanContent.findApprovedLink(url)
-            if (approved != null && CleanContent.isBundledSource(approved.source) && openExternalBrowser(url)) return
-            return
-        }
         startActivity(browserIntent(contextOrNull() ?: return, url, source, title))
-    }
-
-    fun openOfficialSeries(manga: Manga): Boolean {
-        if (!CleanContent.isWebsiteOnly(manga.source) || !CleanContent.allows(manga)) return false
-        return startActivitySafe(Intent(Intent.ACTION_VIEW, manga.publicUrl.toUri()).addCategory(Intent.CATEGORY_BROWSABLE))
     }
 
     fun openBrowser(manga: Manga) = openBrowser(
@@ -385,9 +370,7 @@ class AppRouter private constructor(
             DownloadDialogFragment.unregisterCallback(fm)
         }
         DownloadDialogFragment().withArgs(1) {
-            putParcelableArray(KEY_MANGA, manga.mapToArray {
-                ParcelableManga(it, withDescription = CleanContent.isBundledSource(it.source))
-            })
+            putParcelableArray(KEY_MANGA, manga.mapToArray { ParcelableManga(it, withDescription = false) })
         }.showDistinct()
     }
 

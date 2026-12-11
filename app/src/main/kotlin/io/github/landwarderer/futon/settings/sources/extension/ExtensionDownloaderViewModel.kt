@@ -1,5 +1,7 @@
 package io.github.landwarderer.futon.settings.sources.extension
 
+import android.net.Uri
+
 import android.app.Application
 import android.util.Log
 import androidx.lifecycle.viewModelScope
@@ -148,11 +150,16 @@ class ExtensionDownloaderViewModel @Inject constructor(
         }
     }
 
-    fun addRepo(url: String) {
+    fun addRepo(url: String, localFile: Uri? = null) {
         val cleanUrl = url.trim()
         if (cleanUrl.isBlank()) return
         viewModelScope.launch(Dispatchers.IO) {
-            when (val result = repoRepository.addRepo(ExternalExtensionType.MIHON, cleanUrl)) {
+            val result = if (localFile == null) {
+                repoRepository.addRepo(ExternalExtensionType.MIHON, cleanUrl)
+            } else {
+                repoRepository.importRepo(ExternalExtensionType.MIHON, cleanUrl, localFile)
+            }
+            when (result) {
                 is ExternalExtensionRepoRepository.AddRepoResult.Success -> {
                     _onRepoEvent.call(RepoEvent.Success(result.repo))
                     refresh()

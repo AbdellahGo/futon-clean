@@ -3,8 +3,6 @@ package io.github.landwarderer.futon.core.parser
 import android.net.Uri
 import coil3.request.CachePolicy
 import dagger.Reusable
-import io.github.landwarderer.futon.core.content.CleanContent
-import io.github.landwarderer.futon.core.content.RejectedContentException
 import io.github.landwarderer.futon.core.model.MangaSource
 import io.github.landwarderer.futon.core.model.UnknownMangaSource
 import io.github.landwarderer.futon.core.model.isNsfw
@@ -33,7 +31,7 @@ class MangaLinkResolver @Inject constructor(
 			resolveAppLink(uri)
 		} else {
 			resolveExternalLink(uri.toString())
-		}?.takeIf(CleanContent::allows) ?: throw RejectedContentException()
+		} ?: throw NotFoundException("Cannot resolve link", uri.toString())
 	}
 
 	private suspend fun resolveAppLink(uri: Uri): Manga? {
@@ -44,10 +42,7 @@ class MangaLinkResolver @Inject constructor(
 		}
 		val sourceName = requireNotNull(uri.getQueryParameter("source")) { "Source is not specified" }
 		val source = MangaSource(sourceName)
-		if (!CleanContent.allowsSource(source)) return null
-		if (CleanContent.isWebsiteOnly(source) || CleanContent.isBundledSource(source)) {
-			return uri.getQueryParameter("url")?.let { CleanContent.findCataloguePath(source, it) }
-		}
+		require(source != UnknownMangaSource) { "Manga source $sourceName is not supported" }
 		val repo = repositoryFactory.create(source)
 		return repo.findExact(
 			url = uri.getQueryParameter("url"),

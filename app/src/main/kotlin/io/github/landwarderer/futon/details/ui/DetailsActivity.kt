@@ -1,7 +1,5 @@
 package io.github.landwarderer.futon.details.ui
 
-import io.github.landwarderer.futon.core.content.CleanContent
-
 import android.app.assist.AssistContent
 import android.content.Context
 import android.os.Bundle
@@ -424,7 +422,6 @@ class DetailsActivity :
 	private fun onMangaUpdated(details: MangaDetails) {
 		val manga = details.toManga()
 		with(viewBinding) {
-			chipFavorite.isVisible = !CleanContent.isWebsiteOnly(manga.source) && !CleanContent.isBundledSource(manga.source)
 			textViewTitle.text = manga.title
 			textViewSubtitle.textAndVisible = manga.altTitles.joinToString("\n")
 			textViewNsfw16.isVisible = manga.contentRating == ContentRating.SUGGESTIVE

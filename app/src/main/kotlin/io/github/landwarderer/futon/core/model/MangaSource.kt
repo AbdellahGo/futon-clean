@@ -10,21 +10,31 @@ import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import androidx.core.text.inSpans
 import io.github.landwarderer.futon.R
-import io.github.landwarderer.futon.core.content.CleanContent
 import io.github.landwarderer.futon.core.parser.external.ExternalMangaSource
 import io.github.landwarderer.futon.core.util.ext.getDisplayName
 import io.github.landwarderer.futon.core.util.ext.toLocale
 import io.github.landwarderer.futon.core.util.ext.toLocaleOrNull
 import io.github.landwarderer.futon.mihon.model.MihonMangaSource
 import io.github.landwarderer.futon.mihon.parsers.model.ContentType as MihonContentType
+import org.koitharu.kotatsu.parsers.DirectParsersAccess
 import org.koitharu.kotatsu.parsers.ParsersBundle
+import io.github.landwarderer.futon.core.parser.EmptyParsersBundle
 import org.koitharu.kotatsu.parsers.model.ContentType
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.ParserMangaSource
+import org.koitharu.kotatsu.parsers.util.splitTwoParts
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
-internal fun getActiveParsersBundle(): ParsersBundle = CleanContent
+@OptIn(DirectParsersAccess::class)
+@Volatile
+private var activeParsersBundle: ParsersBundle = EmptyParsersBundle
+
+internal fun setActiveParsersBundle(bundle: ParsersBundle) {
+	activeParsersBundle = bundle
+}
+
+internal fun getActiveParsersBundle(): ParsersBundle = activeParsersBundle
 
 private val MIHON_TITLES = ConcurrentHashMap<String, String>()
 
@@ -54,12 +64,18 @@ fun MangaSource(name: String?, title: String? = null): MangaSource {
 		UnknownMangaSource.name -> return UnknownMangaSource
 		LocalMangaSource.name -> return LocalMangaSource
 		LocalNovelSource.name -> return LocalNovelSource
-		TestMangaSource.name -> return TestMangaSource
+	}
+	if (name.startsWith("content:")) {
+		val parts = name.substringAfter(':').splitTwoParts('/') ?: return UnknownMangaSource
+		return ExternalMangaSource(packageName = parts.first, authority = parts.second)
 	}
 	if (name.startsWith("mihon:") || name.startsWith("MIHON_")) {
 		return AnonymousMangaSource(name, title)
 	}
-	CleanContent.findSource(name)?.let { return it }
+	activeParsersBundle.findSource(name)?.let { return it }
+	io.github.landwarderer.futon.novel.data.source.NovelParserSource.entries.forEach {
+		if (it.name == name) return it
+	}
 	return UnknownMangaSource
 }
 
